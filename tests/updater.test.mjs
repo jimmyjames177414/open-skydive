@@ -453,6 +453,23 @@ test('createUpdater enforces metadata read timeouts, byte caps, and cancels lega
     assert.equal(legacyRes.phase, 'up-to-date')
     assert.equal(htmlBodyCancelled, true)
     assert.equal(htmlBodyRead, false)
+
+    // Fork change: a repository with no release yet has nothing newer to offer.
+    const unreleased = createUpdater({
+      currentVersion: '0.7.0',
+      directory: join(dir, 'unreleasedData'),
+      isPackaged: false,
+      platform: 'linux',
+      arch: 'x64',
+      env: { SKYDIVE_UPDATE_URL: 'https://releases.example.test/releases' },
+      async fetchImpl(url) {
+        if (url.endsWith('/latest.json')) return new Response('not found', { status: 404 })
+        if (url.endsWith('/latest'))
+          return new Response(null, { status: 302, headers: { location: 'https://releases.example.test/releases' } })
+        return new Response('no releases')
+      },
+    })
+    assert.equal((await unreleased.check()).phase, 'up-to-date')
   } finally {
     for (const sock of openSockets) sock.destroy()
     server.closeAllConnections?.()

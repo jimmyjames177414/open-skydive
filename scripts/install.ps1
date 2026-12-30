@@ -1,10 +1,11 @@
 # One-line installer for Open Skydive on 64-bit Windows.
-# Usage: irm https://raw.githubusercontent.com/Valen-Team/open-skydive/main/scripts/install.ps1 | iex
+# Fork change: installs this fork's releases.
+# Usage: irm https://raw.githubusercontent.com/jimmyjames177414/open-skydive/main/scripts/install.ps1 | iex
 function Install-OpenSkydive {
   [CmdletBinding()]
   param(
     [string]$Version = $env:SKYDIVE_VERSION,
-    [string]$BaseUrl = $(if ($env:SKYDIVE_RELEASE_BASE_URL) { $env:SKYDIVE_RELEASE_BASE_URL } else { 'https://github.com/Valen-Team/open-skydive/releases' }),
+    [string]$BaseUrl = $(if ($env:SKYDIVE_RELEASE_BASE_URL) { $env:SKYDIVE_RELEASE_BASE_URL } else { 'https://github.com/jimmyjames177414/open-skydive/releases' }),
     [string]$Mirror = $env:SKYDIVE_GITHUB_MIRROR,
     [switch]$DryRun
   )

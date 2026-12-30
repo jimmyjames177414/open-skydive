@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { endMic, listMicrophones, openMic } from '../ui/media.mjs'
+import { endMic, listMicrophones, openMic, setMicHold } from '../ui/media.mjs'
 
 function makeError(name, message = name) {
   const error = new Error(message)
@@ -405,4 +405,23 @@ test('microphone picker labels are localized in English and preserved in Chinese
   assert.equal(en.t('麦克风'), 'Microphone')
   assert.equal(zh.t('系统默认'), '系统默认')
   assert.equal(en.t('系统默认'), 'System default')
+})
+
+// Fork change: spoken replies
+test('while a reply is read aloud the recognizer receives silence', async () => {
+  const env = installBrowserEnv(async () => createFakeStream())
+  let held = true
+  setMicHold(() => held)
+  try {
+    await openMic(16000, {})
+    const { port } = env.state.workletNodes[0]
+    port.onmessage({ data: new Float32Array([0.5, 0.25]) })
+    held = false
+    port.onmessage({ data: new Float32Array([0.5, 0.25]) })
+    assert.deepEqual(env.state.audioChunks.map((chunk) => [...chunk]), [[0, 0], [0.5, 0.25]])
+  } finally {
+    setMicHold(() => false)
+    endMic()
+    env.restore()
+  }
 })

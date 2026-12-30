@@ -7,6 +7,13 @@ let microphone,
 
 let micHealth = createIdleHealth()
 
+// Fork change: while a reply is read aloud, send silence so it is not heard as a command.
+let micHeld = () => false
+
+export function setMicHold(isHeld) {
+  micHeld = isHeld
+}
+
 function createIdleHealth() {
   return {
     active: false,
@@ -317,8 +324,9 @@ async function attachStream(rate, options, run, requestedId, acquired) {
         emitHealth(options, { state: 'warming-device', reason: 'zero-stream' })
       }
     }
-    if (options.onSamples) options.onSamples(data)
-    else window.sky.audio(data)
+    const samples = micHeld() ? new data.constructor(data.length) : data
+    if (options.onSamples) options.onSamples(samples)
+    else window.sky.audio(samples)
   }
 
   track.onmute = () => {

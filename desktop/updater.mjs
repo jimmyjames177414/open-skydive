@@ -24,7 +24,8 @@ import { basename, dirname, join } from 'node:path'
 
 const DEB_HELPER = '/usr/lib/open-skydive/install-update'
 const PKEXEC = '/usr/bin/pkexec'
-const DEFAULT_REPO = 'Valen-Team/open-skydive'
+// Fork change: updates come from this fork, or upstream builds would undo its changes.
+const DEFAULT_REPO = 'jimmyjames177414/open-skydive'
 const DEFAULT_BASE_URL = `https://github.com/${DEFAULT_REPO}/releases`
 const VERSION_RE = /^\d+\.\d+\.\d+$/
 const DIGEST_RE = /^[0-9a-f]{64}$/
@@ -853,6 +854,9 @@ export function createUpdater({
       read: 'none',
       signal,
     })
+    // Fork change: GitHub redirects here while a repository has no release yet, so nothing is newer.
+    if (finalUrl.href === source.baseHref)
+      return { version: currentVersion, tag: `v${currentVersion}`, releaseUrl: source.baseHref, asset: null }
     const match = /\/tag\/v(\d+\.\d+\.\d+)\/?$/.exec(finalUrl.pathname)
     if (!match) throw Error('无法解析最新发布版本')
     const version = match[1]

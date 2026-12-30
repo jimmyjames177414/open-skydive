@@ -1,3 +1,10 @@
+> **This is a modified fork of [Valen-Team/open-skydive](https://github.com/Valen-Team/open-skydive) v0.7.0.** It is not made or endorsed by Valen Team.
+>
+> - **Speak replies:** finished answers, follow-up answers and errors are read aloud with a voice already installed on your computer. No reply text is sent anywhere for this. It is on by default; turn it off in Settings. <kbd>Esc</kbd> or the mic stops the voice. While a reply is being read, the open microphone sends silence, so the app does not hear itself.
+> - **Updates** come from this fork instead of upstream.
+>
+> The download buttons and links below are Valen Team's own builds and do **not** include these changes.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/media/wordmark-dark.svg">
