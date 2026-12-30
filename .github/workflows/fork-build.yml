@@ -24,12 +24,20 @@ jobs:
     name: Build fork installer
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: Only publish from main
-        if: inputs.publish && github.ref != 'refs/heads/main'
-        run: echo '::error::Releases are published from main only.' && exit 1
+      - name: Only publish a commit on main that passed CI
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ "$GITHUB_REF" = refs/heads/main ] || { echo '::error::Releases are published from main only.'; exit 1; }
+          passed="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --commit "$GITHUB_SHA" --status success --json databaseId --jq length)"
+          [ "$passed" -gt 0 ] || { echo "::error::CI has not passed on main for $GITHUB_SHA. Wait for it, or run it, then publish again."; exit 1; }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -92,6 +100,7 @@ jobs:
         shell: pwsh
         env:
           VERSION: ${{ needs.build.outputs.version }}
+          WITH_VOICE: ${{ inputs.publish }}
         run: |
           $installer = Get-Item "out/installers/Open-Skydive-$env:VERSION-windows-x64.exe"
           $expected = (Get-Content ($installer.FullName + '.sha256') -Raw).Trim().Split()[0]
@@ -101,6 +110,12 @@ jobs:
           $app = Join-Path $env:LOCALAPPDATA 'Programs/Open Skydive'
           $installed = (Get-Content (Join-Path $app 'resources/app/package.json') -Raw | ConvertFrom-Json).version
           if ($installed -ne $env:VERSION) { throw "Installed version is $installed, expected $env:VERSION" }
+          if ($env:WITH_VOICE -eq 'true') {
+            $model = (node --input-type=module -e "import {modelName} from './desktop/speech.mjs'; console.log(modelName)").Trim()
+            foreach ($file in 'tokens.txt', 'LICENSE-x-asr-model.txt') {
+              if (-not (Test-Path (Join-Path $app "resources/voice/$model/$file"))) { throw "Missing bundled voice $file" }
+            }
+          }
           $env:SKYDIVE_TEST_EXECUTABLE = Join-Path $app 'Open Skydive.exe'
           $env:SKYDIVE_TEST_SANDBOX = '1'
           npm run test:desktop

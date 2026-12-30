@@ -55,8 +55,11 @@ jobs:
           {
             echo "Valen Team published [$tag](https://github.com/Valen-Team/open-skydive/releases/tag/$tag)."
             echo
-            if [ -z "$conflicts" ]; then
+            # Some conflicts name no file, so only the exit status says whether the merge is clean.
+            if (( status == 0 )); then
               echo "It merges into this fork without conflicts."
+            elif [ -z "$conflicts" ]; then
+              echo "It conflicts with this fork's changes."
             else
               echo "These files conflict with this fork's changes:"
               echo '```'
