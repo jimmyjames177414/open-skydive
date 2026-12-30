@@ -1,0 +1,69 @@
+# Fork only: opens one issue when Valen Team publishes a release this fork does not contain yet.
+# It never runs upstream code and never changes this repository. tools/fork-sync.sh does the merge.
+name: Upstream watch
+
+on:
+  schedule:
+    - cron: '41 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: upstream-watch
+
+defaults:
+  run:
+    # Named explicitly so that a failure inside a pipe stops the step.
+    shell: bash
+
+jobs:
+  watch:
+    name: Look for a new upstream release
+    if: github.repository != 'Valen-Team/open-skydive'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Try the merge and report it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh api repos/Valen-Team/open-skydive/releases/latest --jq .tag_name)"
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected upstream tag"; exit 1; }
+          git fetch --no-tags https://github.com/Valen-Team/open-skydive.git "refs/tags/$tag"
+          release="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          if git merge-base --is-ancestor "$release" HEAD; then
+            echo "Up to date: this fork already contains upstream $tag." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          title="Upstream $tag is out"
+          reported="$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --limit 200 --json title --jq '.[].title')"
+          if grep -Fxq -- "$title" <<< "$reported"; then
+            echo "Already reported: $title" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=0
+          conflicts="$(git merge-tree --write-tree --name-only --no-messages HEAD "$release" | tail -n +2)" || status=$?
+          (( status <= 1 )) || { echo "::error::git merge-tree failed"; exit 1; }
+          {
+            echo "Valen Team published [$tag](https://github.com/Valen-Team/open-skydive/releases/tag/$tag)."
+            echo
+            if [ -z "$conflicts" ]; then
+              echo "It merges into this fork without conflicts."
+            else
+              echo "These files conflict with this fork's changes:"
+              echo '```'
+              echo "$conflicts"
+              echo '```'
+            fi
+            echo
+            echo "To bring it in, run \`tools/fork-sync.sh $tag\` and follow [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/main/FORK.md)."
+          } > "$RUNNER_TEMP/body.md"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/body.md"

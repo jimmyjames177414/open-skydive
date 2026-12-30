@@ -1,0 +1,140 @@
+# Fork only: builds this fork's Windows installer on every pull request, and publishes it on request.
+# Upstream's installers.yml stays untouched and is switched off here, because it needs Valen Team's signing accounts.
+name: Fork build
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish a release that installed copies of this fork will be offered'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-build-${{ inputs.publish && 'publish' || github.ref }}
+  cancel-in-progress: ${{ !inputs.publish }}
+
+jobs:
+  build:
+    name: Build fork installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Only publish from main
+        if: inputs.publish && github.ref != 'refs/heads/main'
+        run: echo '::error::Releases are published from main only.' && exit 1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --include=optional --os=win32 --cpu=x64 --no-audit --no-fund
+      - name: Set the fork version for this build
+        id: version
+        run: |
+          set -o pipefail
+          version="$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' | node tools/fork-release.mjs version)"
+          npm version "$version" --no-git-tag-version --ignore-scripts
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Download and verify the offline speech pack
+        if: inputs.publish
+        run: node tools/voice-install.mjs --target "$RUNNER_TEMP/voice-pack"
+      - name: Build the Windows installer
+        env:
+          WITH_VOICE: ${{ inputs.publish }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nsis
+          electron="$(node -p "require('./package.json').devDependencies.electron")"
+          archive="electron-v${electron}-win32-x64.zip"
+          curl -fLSs --retry 3 "https://github.com/electron/electron/releases/download/v${electron}/${archive}" -o "$RUNNER_TEMP/$archive"
+          voice_args=()
+          if [ "$WITH_VOICE" = true ]; then voice_args=(--with-voice "$RUNNER_TEMP/voice-pack"); fi
+          npm run package:installer -- win32-x64 "$RUNNER_TEMP/$archive" "${voice_args[@]}"
+          (cd out && sha256sum -c -- *.sha256)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fork-windows-installer
+          path: |
+            out/*.exe
+            out/*.exe.sha256
+          if-no-files-found: error
+          compression-level: 0
+
+  windows:
+    name: Install and launch fork on Windows
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fork-windows-installer
+          path: out/installers
+      - name: Install, launch and uninstall
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          $installer = Get-Item "out/installers/Open-Skydive-$env:VERSION-windows-x64.exe"
+          $expected = (Get-Content ($installer.FullName + '.sha256') -Raw).Trim().Split()[0]
+          if ((Get-FileHash $installer.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
+          $result = Start-Process $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "Installer exit code $($result.ExitCode)" }
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/Open Skydive'
+          $installed = (Get-Content (Join-Path $app 'resources/app/package.json') -Raw | ConvertFrom-Json).version
+          if ($installed -ne $env:VERSION) { throw "Installed version is $installed, expected $env:VERSION" }
+          $env:SKYDIVE_TEST_EXECUTABLE = Join-Path $app 'Open Skydive.exe'
+          $env:SKYDIVE_TEST_SANDBOX = '1'
+          npm run test:desktop
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $result = Start-Process (Join-Path $app 'Uninstall.exe') -ArgumentList '/S' -Wait -PassThru
+          if ($result.ExitCode -ne 0 -or (Test-Path $env:SKYDIVE_TEST_EXECUTABLE)) { throw 'Uninstall failed' }
+
+  publish:
+    name: Publish fork release
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: [build, windows]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: fork-windows-installer
+          path: out
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd out && sha256sum -c -- *.sha256)
+          upstream="$(node -p "require('./package.json').version")"
+          node tools/fork-release.mjs manifest out "$VERSION" "$GITHUB_REPOSITORY"
+          gh release create "v$VERSION" out/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Open Skydive fork $VERSION" \
+            --notes "Windows build of this fork, based on Valen Team's Open Skydive $upstream. Unsigned. See [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) for what differs."
