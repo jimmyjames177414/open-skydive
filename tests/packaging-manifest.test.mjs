@@ -115,6 +115,7 @@ test('tools/demo.mjs allowlist serves browser-safe src/ui files and blocks deskt
       ['/ui/launch.mjs', 'text/javascript'],
       ['/ui/style.css', 'text/css'],
       ['/ui/progress-bubble.mjs', 'text/javascript'],
+      ['/ui/speak-replies.mjs', 'text/javascript'],
     ]
 
     for (const [pathname, expectedType] of allowedSamples) {
@@ -141,6 +142,7 @@ test('all UI and src browser modules bundle cleanly for browser targets without 
     'ui/select.mjs',
     'ui/overlay.mjs',
     'ui/progress-bubble.mjs',
+    'ui/speak-replies.mjs',
     'src/follow-up.mjs',
     'src/shortcuts.mjs',
     'src/task-progress.mjs',

@@ -24,7 +24,7 @@ function fixture(t, overrides = {}) {
   }[key]
   const asset = {
     name,
-    url: 'https://github.com/Valen-Team/open-skydive/releases/download/v0.7.0/' + name,
+    url: 'https://github.com/jimmyjames177414/open-skydive/releases/download/v0.7.0/' + name,
     sha256: createHash('sha256').update(body).digest('hex'),
   }
   const manifest = { version: '0.7.0', assets: { [key]: asset } }
@@ -238,7 +238,7 @@ test('read-only and missing-asset offers only open a trusted release page', asyn
     const state = await updater.check({ notifyOnly: true })
     assert.equal(state.canDownload, false)
     assert.deepEqual(await updater.apply(), {
-      action: 'openExternal', url: 'https://github.com/Valen-Team/open-skydive/releases/tag/v0.7.0',
+      action: 'openExternal', url: 'https://github.com/jimmyjames177414/open-skydive/releases/tag/v0.7.0',
     })
     assert.deepEqual(calls, ['manifest'])
   }

@@ -147,6 +147,7 @@ const sources = {
     'ripple.mjs',
     'select.html',
     'select.mjs',
+    'speak-replies.mjs', // Fork change: spoken replies
     'style.css',
   ],
   tools: ['voice-install.mjs', 'voice-download.mjs'],

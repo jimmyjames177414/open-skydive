@@ -35,7 +35,8 @@ import {
   syncSavedConnectionMeta,
 } from './launch.mjs'
 import { isOnboardingDone, readSavedConnectionMeta } from './mac-start.mjs'
-import { openMic, endMic } from './media.mjs'
+import { openMic, endMic, setMicHold } from './media.mjs'
+import { createReplySpeaker } from './speak-replies.mjs'
 import { createPttController } from './ptt.mjs'
 import { mountYieldNotice } from '../src/yield-policy.mjs'
 import { mountProgressBubble } from './progress-bubble.mjs'
@@ -52,6 +53,16 @@ const $ = (id) => document.getElementById(id)
 const field = $('prompt')
 const revisionPrefix = pick('Revise: ', '改口：', 'Modificar: ')
 const native = window.sky
+// Fork change: finished replies are read aloud.
+const speaker = createReplySpeaker({
+  uiLang: lang,
+  translate: t,
+  userTalking: () =>
+    Boolean(partialTranscript) ||
+    ['arming', 'holding'].includes(pttState) ||
+    ['starting', 'holding'].includes(globalPttState),
+})
+setMicHold(speaker.holdsMic)
 
 let caps = {}
 let onSettingsCodexProgress = null
@@ -233,12 +244,14 @@ async function call(op, data) {
 
 const pttController = createPttController({
   call,
-  openMic: (rate) =>
-    openMic(rate, {
+  openMic: (rate) => {
+    speaker.yieldToMic()
+    return openMic(rate, {
       onReady: (h) => void call('micState', { event: 'opened', ...h, trackCount: 1 }).catch(() => {}),
       onMuted: (h) => void call('micState', { event: 'muted', ...h }).catch(() => {}),
       onUnmuted: (h) => void call('micState', { event: 'unmuted', ...h }).catch(() => {}),
-    }),
+    })
+  },
   endMic,
   onError: (err) => report(err),
   onStateChange(next) {
@@ -256,6 +269,7 @@ function syncDockLayout() {
 function setShellMode(mode, { fromHost = false } = {}) {
   clearTimeout(blurNarrowTimer)
   if (mode === 'tray') {
+    speaker.stop()
     if (native) call('capsuleMode', 'tray').catch(report)
     return
   }
@@ -682,6 +696,7 @@ function endListening({ keepRetryHint = false } = {}) {
 function render(state = { phase: 'idle' }) {
   const prevPhase = phase
   lastRenderedState = state
+  speaker.onState(state)
   clearInterval(countdownTimer)
   countdownTimer = null
   phase = state.phase || 'idle'
@@ -1372,6 +1387,7 @@ async function listen() {
   if (settingsOpen || !$('launch').hidden || $('mic').disabled || globalPttState !== 'idle') return
   if (!native) return report('当前仅桌面应用支持本地语音输入。')
   ensureExpandedSpotlight()
+  speaker.yieldToMic()
   if (micOn) return call('mic', { action: 'mute' })
   if (!caps.voice) {
     showSettings()
@@ -1431,6 +1447,7 @@ function event(op, data) {
       native.reply(data.id, null)
       break
     case 'cancel':
+      speaker.stop()
       clearVoiceHints()
       acting?.abort()
       break
@@ -1448,6 +1465,7 @@ function event(op, data) {
         break
       }
       ensureExpandedSpotlight()
+      speaker.yieldToMic()
       if (pttController.isActive()) void pttController.cancel('global-ptt')
       activeGlobalPttId = pttId
       voiceReady = false
@@ -1507,6 +1525,7 @@ function event(op, data) {
       syncShortcutsPayload(data)
       break
     case 'powerSuspend':
+      speaker.stop()
       launch?.stopCheck()
       if (pttController.isActive()) void pttController.cancel('power-suspend')
       globalPttState = 'idle'
@@ -2736,6 +2755,7 @@ if ($('toggleDetailsBtn')) {
   }
 }
 $('dismiss').onclick = () => {
+  speaker.stop()
   detailsOpen = false
   if (!['thinking', 'running', 'paused', 'review'].includes(phase)) {
     lastRenderedState = { phase: 'idle', text: '', step: 0 }
@@ -2751,8 +2771,19 @@ $('revise').onclick = () => {
 }
 $('resume').onclick = () => void call('resume').catch(report)
 
+$('speakReplies').checked = speaker.enabled()
+$('speakReplies').onchange = async () => {
+  const on = $('speakReplies').checked
+  $('speakRepliesNote').hidden = true
+  speaker.setEnabled(on)
+  // Speaking the confirmation proves that this computer has a usable voice.
+  if (on) $('speakRepliesNote').hidden = await speaker.speak(t('已开启朗读回复'))
+  syncDockLayout()
+}
+
 document.addEventListener('keydown', (e) => {
   if (recordingShortcutSlot) return
+  if (e.key === 'Escape') speaker.stop()
   if (e.key === 'Escape' && globalPttState !== 'idle') {
     e.preventDefault()
     void call('globalPttEvent', { action: 'cancel', pttId: activeGlobalPttId, reason: 'escape' }).catch(() => {})

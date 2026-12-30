@@ -9,7 +9,8 @@ import sys
 import tempfile
 from urllib.request import urlopen
 
-MANIFEST = "https://github.com/Valen-Team/open-skydive/releases/latest/download/latest.json"
+# Fork change: only this fork's releases are trusted.
+MANIFEST = "https://github.com/jimmyjames177414/open-skydive/releases/latest/download/latest.json"
 
 
 def installed_version():

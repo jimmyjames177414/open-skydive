@@ -923,6 +923,10 @@ const translations = {
   "操作": "Action",
   "通用": "General",
   "开机自启": "Launch at Login",
+  // Fork change: spoken replies
+  "朗读回复": "Speak replies",
+  "已开启朗读回复": "Spoken replies are on",
+  "未找到本机离线语音，无法朗读回复": "This computer has no offline voice for this language, so replies cannot be spoken",
   "检查更新失败，请稍后重试": "Update check failed. Try again later.",
   "发送": "Send",
   "停止 (Esc)": "Stop (Esc)",
@@ -1846,6 +1850,10 @@ const spanishTranslations = {
   "Select control": "Seleccionar control",
   "Action": "Acción",
   "Launch at Login": "Abrir al iniciar sesión",
+  // Fork change: spoken replies
+  "Speak replies": "Leer las respuestas en voz alta",
+  "Spoken replies are on": "La lectura en voz alta está activada",
+  "This computer has no offline voice for this language, so replies cannot be spoken": "Esta computadora no tiene una voz sin conexión para este idioma, así que no se pueden leer las respuestas",
   "Update check failed. Try again later.": "No se pudo buscar actualizaciones. Inténtalo más tarde.",
   "Send": "Enviar",
   "Stop (Esc)": "Detener (Esc)",

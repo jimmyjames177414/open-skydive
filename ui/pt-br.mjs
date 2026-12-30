@@ -1126,6 +1126,10 @@ export const ptBR = {
   "Confirm before every click, text input, and key press": "Confirmar antes de cada clique, texto e tecla pressionada",
   "Draws visual highlights on screen without clicking or typing": "Apenas destaca posições na tela sem clicar nem digitar",
   "Launch at Login": "Iniciar no login",
+  // Fork change: spoken replies
+  "Speak replies": "Ler respostas em voz alta",
+  "Spoken replies are on": "A leitura em voz alta está ativada",
+  "This computer has no offline voice for this language, so replies cannot be spoken": "Este computador não tem uma voz offline para este idioma, então as respostas não podem ser lidas",
   "Update check failed. Try again later.": "Falha ao verificar atualizações. Tente novamente mais tarde.",
   "Send": "Enviar",
   "Stop (Esc)": "Parar (Esc)",
