@@ -1,3 +1,4 @@
+// Fork change, for The Line: the Windows installer is called The Line.
 // Build release metadata (latest.json, SHA256SUMS.txt, Homebrew cask) from verified installer outputs.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'

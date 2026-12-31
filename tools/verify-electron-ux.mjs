@@ -1,3 +1,4 @@
+// Fork change, for The Line: expects the name The Line.
 // Real Electron main-process window lifecycle, 4-case dirty-profile upgrade matrix,
 // Spotlight compact/expand round-trip, 5-item Settings, 4-row tray, and 1040x760 + 1000x720 geometry assertions.
 import { _electron } from 'playwright-core'

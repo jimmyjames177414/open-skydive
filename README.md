@@ -3,6 +3,7 @@
 > **This is a modified fork of [Valen-Team/open-skydive](https://github.com/Valen-Team/open-skydive), renamed The Line.** It is not made or endorsed by Valen Team. Everything below this box is Valen Team's own page for Open Skydive.
 >
 > - **Speak replies:** finished answers, follow-up answers and errors are read aloud with a voice already installed on your computer. No reply text is sent anywhere for this. It is on by default; turn it off in Settings. <kbd>Esc</kbd> or the mic stops the voice. While a reply is being read, the open microphone sends silence, so the app does not hear itself.
+> - **It asks when Windows can't name the button:** in Auto-run on Windows, the PC itself is asked what is under the mouse before a click, drag or typing. If the name says pay, delete or send, or if there is no name, the app asks you first. The names are used for that question only and are not sent to the AI.
 > - **Updates** come from this fork instead of upstream.
 >
 > **Download this fork for Windows:** [latest release](https://github.com/jimmyjames177414/the-line/releases/latest). How it is kept up to date: [FORK.md](FORK.md).

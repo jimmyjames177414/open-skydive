@@ -1,3 +1,4 @@
+// Fork change, for The Line: on Windows it hands the session a way to ask what an input would land on, and it shows the name The Line.
 /**
  * [INPUT]: 接收 Electron 界面请求、Control 焦点采样与审批期间的本地画面检查。
  * [OUTPUT]: 连接单行 Spotlight 悬浮栏、桌面执行、模型与语音安装、快捷键、托盘和自动更新。

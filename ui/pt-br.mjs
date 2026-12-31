@@ -168,6 +168,7 @@ export const ptBR = {
   "Send, delete, payment, publish, or authorization action detected. Confirmation is required.": "Ação de envio, exclusão, pagamento, publicação ou autorização detectada. É necessária confirmação.",
   "Risk check requires manual confirmation for this action.": "A verificação de risco exige confirmação manual para esta ação.",
   "Action risk could not be confirmed. Manual confirmation is required.": "Não foi possível confirmar o risco da ação. É necessária confirmação manual.",
+  "Windows can't say what is at this spot, for example because a button has no name. Look at it yourself before you allow it.": "O Windows não consegue dizer o que há neste ponto, por exemplo porque um botão não tem nome. Veja você mesmo antes de permitir.",
   "Allow typing": "Permitir digitação",
   "Typing allowed": "Digitação permitida",
   "Confirm click and allow typing": "Confirmar clique e permitir digitação",

@@ -1,3 +1,4 @@
+// Fork change, for The Line: before Auto-run sends an input on its own, this PC is asked what it would land on.
 /**
  * [INPUT]: 依赖计划动作、用户审批与主进程焦点采样。
  * [OUTPUT]: 校验任务授权并将已批准的动作交给宿主。

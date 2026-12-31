@@ -1,3 +1,5 @@
+> **This is The Line, a modified copy of Valen Team's Open Skydive.** Found a problem in it? [Report it privately here](https://github.com/jimmyjames177414/the-line/security/advisories/new), so that it reaches the person who maintains this copy. Everything below this box is Valen Team's own page. If the problem is in Open Skydive too, please tell them as well, with their form below.
+
 # Reporting a vulnerability in Open Skydive
 
 [简体中文](#私下报告安全漏洞)

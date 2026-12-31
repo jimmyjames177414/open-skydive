@@ -19,7 +19,7 @@ test('the app and its Windows installer show the name The Line', () => {
       .filter((entry) => entry.isFile() && /\.(?:mjs|html|py)$/.test(entry.name))
       .map((entry) => dir + entry.name),
   )
-  files.push('package.json', 'tools/windows.nsi', 'scripts/install.ps1')
+  files.push('package.json', 'tools/windows.nsi', 'tools/demo.mjs', 'scripts/install.ps1')
   const found = files.flatMap((file) =>
     read(file)
       .split(/\r?\n/)

@@ -1,3 +1,4 @@
+// Fork change, for The Line: three functions are exported for ax-windows-targets.mjs.
 import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { projectWindowBounds } from '../src/viewport.mjs'

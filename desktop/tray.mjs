@@ -1,3 +1,4 @@
+// Fork change, for The Line: shows and uses the name The Line.
 // System menu bar tray (4 rows: Show/Hide, Select Workspace…, Settings…, Quit),
 // launch-at-login, and zero-background-capture lifecycle.
 import { randomUUID } from 'node:crypto'

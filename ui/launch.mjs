@@ -1,3 +1,4 @@
+// Fork change, for The Line: shows and uses the name The Line.
 import { en, lang, pick, t, connectionMessage, probeMessage } from './language.mjs'
 import {
   clearSavedConnectionMeta,

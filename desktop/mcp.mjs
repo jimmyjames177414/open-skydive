@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Fork change, for The Line: shows and uses the name The Line.
 import { execFile } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { realpathSync } from 'node:fs'

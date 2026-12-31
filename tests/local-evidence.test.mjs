@@ -7,6 +7,7 @@ import { action, observedLabel } from '../src/actions.mjs'
 import { createControlObserver } from '../src/local-evidence.mjs'
 import { evaluateApproval } from '../src/safety-floor.mjs'
 import { Session } from '../src/session.mjs'
+import { t } from '../ui/language.mjs'
 
 const area = { x: 0, y: 0, width: 1001, height: 1001 }
 const autoRun = { desktop: true, mode: 'vision', brain: 'single', askPolicy: 'turbo', turbo: true, axTree: false, localAx: true }
@@ -68,6 +69,7 @@ test('Auto-run asks before a click on something without a name', async () => {
   await runs(click(120, 110), api)
   await asks(click(310, 110), api, 'risk-unknown')
   await asks(click(700, 700), api, 'risk-unknown')
+  assert.match(t((await decide(click(310, 110), api)).reviewReason), /a button has no name/)
   await asks(action({ name: 'doubleClick', x: 310, y: 110 }), api, 'risk-unknown')
   await asks(action({ name: 'rightClick', x: 700, y: 700 }), api, 'risk-unknown')
   await asks(click(120, 110), windows([], { broken: true }), 'risk-unknown')

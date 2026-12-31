@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Fork change, for The Line: shows and uses the name The Line.
 """XDG Desktop Portal helper for Wayland RemoteDesktop + ScreenCast sessions.
 
 Speaks newline-delimited JSON over stdio so desktop/wayland.mjs can:

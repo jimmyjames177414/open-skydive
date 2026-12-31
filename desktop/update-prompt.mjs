@@ -1,3 +1,4 @@
+// Fork change, for The Line: shows and uses the name The Line.
 // The main window owns the sheet. Never steal focus from another application.
 const messages = {
   en: {

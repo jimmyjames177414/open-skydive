@@ -1,3 +1,4 @@
+// Fork change, for The Line: Auto-run asks when this PC cannot say what an input would land on.
 // Shared approval policy, legacy migration, and unwaivable safety-floor rules.
 // Pure browser-compatible ESM so desktop main, Session, and UI share one contract.
 
@@ -317,6 +318,7 @@ const FLOOR_MESSAGES = {
   'high-risk-action': '检测到发送、删除、支付、发布或授权类操作，需要你明确确认。',
   'risk-needs-review': '风险核验判定该操作需要你明确确认。',
   'risk-unknown': '无法确认当前操作风险，需要你明确确认。',
+  'target-unknown': '这台电脑无法说明此处是什么控件（例如按钮没有名称），请先自行查看，再决定是否允许。',
 }
 
 function collectControlTexts(a, ctx) {
@@ -762,7 +764,7 @@ export function evaluateApproval(a, config, ctx = {}) {
           policy: 'turbo',
           requiresReview: true,
           safetyFloor: 'risk-unknown',
-          reviewReason: FLOOR_MESSAGES['risk-unknown'],
+          reviewReason: FLOOR_MESSAGES['target-unknown'],
           allowCountdown: false,
           allowGrouped: false,
           reuseApproval: false,
