@@ -400,7 +400,7 @@ function walkChildren(api, ref, maxChildren, budget) {
   return refs
 }
 
-function readChildren(api, ref, budget) {
+export function readChildren(api, ref, budget) {
   if (budget.expired()) return { refs: null, timedOut: true }
   const refs = api.getChildren
     ? api.getChildren(ref, MAX_CHILDREN_PER_NODE, budget)
@@ -412,7 +412,7 @@ function readChildren(api, ref, budget) {
   return { refs: refs?.length ? refs : null, timedOut: false }
 }
 
-function releaseAll(api, refs) {
+export function releaseAll(api, refs) {
   if (!refs) return
   for (const r of refs) api.release(r)
 }
@@ -441,7 +441,7 @@ function areSiblings(api, elem, other) {
   }
 }
 
-function readActionableName(api, ref, info, role, area, maskRects, mapping, maxChars, budget, children) {
+export function readActionableName(api, ref, info, role, area, maskRects, mapping, maxChars, budget, children) {
   if (budget.expired()) return ''
   const own = sanitizeText(api.getName(ref), maxChars)
   if (own) return own

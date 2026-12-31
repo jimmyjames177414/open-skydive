@@ -35,6 +35,7 @@ const sources = {
     'anthropic.mjs',
     'ax-linux.mjs',
     'ax-macos.mjs',
+    'ax-windows-targets.mjs',
     'ax-windows.mjs',
     'ax-worker.mjs',
     'ax.mjs',

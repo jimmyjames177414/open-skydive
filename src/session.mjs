@@ -2591,18 +2591,19 @@ export class Session {
       crossCheck,
     }
     let decision = evaluateApproval(a, cfg, approvalContext)
-    if (
+    // A second look that can only add a question. It stays out of the action, the history and model requests.
+    const secondLook =
       decision.autoAllowed &&
       decision.policy === 'turbo' &&
       !axClick &&
       EVIDENCE_ACTIONS.has(a.name) &&
-      typeof this.host.observeControls === 'function'
-    ) {
-      // A second look that can only add a question. It stays out of the action, the history and model requests.
-      const evidence = await untilAbort(this.host.observeControls(a, signal), signal)
-      signal.throwIfAborted()
-      decision = evaluateApproval(a, cfg, { ...approvalContext, ...evidence })
-    }
+      typeof this.host.observeControls === 'function' &&
+      (async () => {
+        const evidence = await untilAbort(this.host.observeControls(a, signal), signal)
+        signal.throwIfAborted()
+        return evaluateApproval(a, cfg, { ...approvalContext, ...evidence })
+      })
+    if (secondLook) decision = await secondLook()
     const review = !!task.checkClick || !!task.resolveTarget || decision.requiresReview
     const strictWatch = Boolean(decision.safetyFloor)
     if (task.turn) task.turn.strictWatch = strictWatch
@@ -2763,6 +2764,11 @@ export class Session {
       assertFocus()
     }
     if (axClick && !resolveAxBinding(a, task.axContext)) throw new StalePlan('ax')
+    // The screen is compared again before a click. For keys, make sure the focus didn't move to another field.
+    if (secondLook && !review && (a.name === 'type' || a.name === 'key')) {
+      if (!(await secondLook()).autoAllowed) throw new StalePlan('ax')
+      assertFocus()
+    }
     if (startApproval && review) {
       this.#setApprovedFocus(focus)
       signal.throwIfAborted()
