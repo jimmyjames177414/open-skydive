@@ -76,6 +76,10 @@ async function check(where, { width, height, spots }, expected) {
   const collector = createAxCollector()
   const area = { x: 0, y: 0, width, height }
   const display = { id: 1, bounds: area, scaleFactor: 1, physicalOrigin: { x: 0, y: 0 } }
+  // Like the app, start the reader before the first question. A busy PC can need longer for that than an answer may take.
+  collector.warmup()
+  for (const end = Date.now() + 30000; !collector.status().warmed; await new Promise((resolve) => setTimeout(resolve, 50)))
+    if (Date.now() > end) throw Error('The reader did not start within 30 seconds')
   let last
   const observe = createControlObserver({
     getArea: () => area,
@@ -95,7 +99,7 @@ async function check(where, { width, height, spots }, expected) {
       const decision = evaluateApproval(a, autoRun, { focus: 'w', ...evidence })
       const actual = decision.autoAllowed ? 'runs' : decision.safetyFloor
       const seen = evidence.axCandidate ?? evidence.axFocusedControl
-      tally.push({ line: `${where}, ${spot}: ${actual}, ${seen ? `${seen.role} "${seen.name}"` : 'nothing named'}, ${last.stats?.elapsedMs} ms`, ok: actual === outcome, outcome })
+      tally.push({ line: `${where}, ${spot}: ${actual}, ${seen ? `${seen.role} "${seen.name}"` : 'nothing named'}, ${last.reason ? last.reason + ', ' : ''}${last.stats?.elapsedMs} ms`, ok: actual === outcome, outcome })
       console.log(`${tally.at(-1).ok ? 'ok  ' : 'FAIL'} ${tally.at(-1).line}`)
     }
   } finally {
