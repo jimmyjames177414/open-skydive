@@ -1,4 +1,4 @@
-// Added in the jimmyjames177414/open-skydive fork: reads finished replies aloud.
+// Added in the jimmyjames177414/the-line fork: reads finished replies aloud.
 // Only voices installed on this computer are used, so no reply text leaves the machine.
 
 const STORAGE_KEY = 'speakReplies'

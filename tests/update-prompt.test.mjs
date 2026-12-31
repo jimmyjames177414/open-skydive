@@ -18,13 +18,13 @@ function fixture(t, overrides = {}) {
   const key = overrides.installTarget?.assetKey || 'darwin-arm64-dmg'
   const name = {
     'darwin-arm64-dmg': 'Open-Skydive-0.7.0-mac-arm64.dmg',
-    'win32-x64-installer': 'Open-Skydive-0.7.0-windows-x64.exe',
+    'win32-x64-installer': 'The-Line-0.7.0-windows-x64.exe',
     'linux-x64-tar': 'open-skydive-linux-x64.tar.gz',
     'linux-x64-deb': 'open-skydive_0.7.0_amd64.deb',
   }[key]
   const asset = {
     name,
-    url: 'https://github.com/jimmyjames177414/open-skydive/releases/download/v0.7.0/' + name,
+    url: 'https://github.com/jimmyjames177414/the-line/releases/download/v0.7.0/' + name,
     sha256: createHash('sha256').update(body).digest('hex'),
   }
   const manifest = { version: '0.7.0', assets: { [key]: asset } }
@@ -68,7 +68,7 @@ test('offline picker binds the selected package to the release manifest without 
   const manifest = await buildReleaseManifest({ dir, version })
   for (const [platform, arch, extension, execPath] of [
     ['darwin', 'arm64', 'dmg', '/Applications/Open Skydive.app/Contents/MacOS/Electron'],
-    ['win32', 'x64', 'exe', 'C:\\Apps\\Open Skydive.exe'],
+    ['win32', 'x64', 'exe', 'C:\\Apps\\The Line.exe'],
     ['linux', 'x64', 'gz', '/home/user/open-skydive/open-skydive'],
   ]) {
     const installTarget = detectInstallTarget({ platform, arch, execPath, isPackaged: true, access() {} })
@@ -238,7 +238,7 @@ test('read-only and missing-asset offers only open a trusted release page', asyn
     const state = await updater.check({ notifyOnly: true })
     assert.equal(state.canDownload, false)
     assert.deepEqual(await updater.apply(), {
-      action: 'openExternal', url: 'https://github.com/jimmyjames177414/open-skydive/releases/tag/v0.7.0',
+      action: 'openExternal', url: 'https://github.com/jimmyjames177414/the-line/releases/tag/v0.7.0',
     })
     assert.deepEqual(calls, ['manifest'])
   }

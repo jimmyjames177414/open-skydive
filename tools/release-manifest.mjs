@@ -16,7 +16,7 @@ export function releaseAssetNames(version) {
     'darwin-arm64-pkg': `Open-Skydive-${version}-mac-arm64.pkg`,
     // 0.6.5 and earlier look for win32-x64-exe, then quit without installing it.
     // Without that key they open the release page instead.
-    'win32-x64-installer': `Open-Skydive-${version}-windows-x64.exe`,
+    'win32-x64-installer': `The-Line-${version}-windows-x64.exe`,
     'linux-x64-deb': `open-skydive_${version}_amd64.deb`,
     'linux-x64-tar': 'open-skydive-linux-x64.tar.gz',
   }

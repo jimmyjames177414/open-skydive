@@ -147,7 +147,7 @@ test('tray menu renders 4-row Spanish labels when language is es', () => {
   const items = buildTrayMenuTemplate({ en: 'es' })
   assert.deepEqual(
     items.map((i) => i.label),
-    ['Mostrar / Ocultar Open Skydive', 'Seleccionar área…', 'Ajustes…', 'Salir'],
+    ['Mostrar / Ocultar The Line', 'Seleccionar área…', 'Ajustes…', 'Salir'],
   )
 })
 

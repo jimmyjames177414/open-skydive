@@ -103,37 +103,37 @@ export function menuLabels(language) {
   const lang = normalizeLanguage(language)
   if (lang === 'es') {
     return {
-      toggleVisible: 'Mostrar / Ocultar Open Skydive',
+      toggleVisible: 'Mostrar / Ocultar The Line',
       selectWorkspace: 'Seleccionar área…',
       openSettings: 'Ajustes…',
       quit: 'Salir',
-      tooltip: 'Open Skydive',
+      tooltip: 'The Line',
     }
   }
   if (lang === 'pt') {
     return {
-      toggleVisible: 'Mostrar / Ocultar Open Skydive',
+      toggleVisible: 'Mostrar / Ocultar The Line',
       selectWorkspace: 'Selecionar área…',
       openSettings: 'Configurações…',
       quit: 'Sair',
-      tooltip: 'Open Skydive',
+      tooltip: 'The Line',
     }
   }
   if (lang === 'en') {
     return {
-      toggleVisible: 'Show / Hide Open Skydive',
+      toggleVisible: 'Show / Hide The Line',
       selectWorkspace: 'Select Workspace…',
       openSettings: 'Settings…',
       quit: 'Quit',
-      tooltip: 'Open Skydive',
+      tooltip: 'The Line',
     }
   }
   return {
-    toggleVisible: '唤出 / 收起 Open Skydive',
+    toggleVisible: '唤出 / 收起 The Line',
     selectWorkspace: '框选工作区…',
     openSettings: '设置…',
     quit: '退出',
-    tooltip: 'Open Skydive',
+    tooltip: 'The Line',
   }
 }
 

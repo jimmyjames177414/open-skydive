@@ -25,7 +25,7 @@ import { basename, dirname, join } from 'node:path'
 const DEB_HELPER = '/usr/lib/open-skydive/install-update'
 const PKEXEC = '/usr/bin/pkexec'
 // Fork change: updates come from this fork, or upstream builds would undo its changes.
-const DEFAULT_REPO = 'jimmyjames177414/open-skydive'
+const DEFAULT_REPO = 'jimmyjames177414/the-line'
 const DEFAULT_BASE_URL = `https://github.com/${DEFAULT_REPO}/releases`
 const VERSION_RE = /^\d+\.\d+\.\d+$/
 const DIGEST_RE = /^[0-9a-f]{64}$/
@@ -165,7 +165,7 @@ export function detectInstallTarget({
 
 function canonicalAssetName(assetKey, version) {
   if (assetKey === 'darwin-arm64-dmg') return `Open-Skydive-${version}-mac-arm64.dmg`
-  if (assetKey === 'win32-x64-installer') return `Open-Skydive-${version}-windows-x64.exe`
+  if (assetKey === 'win32-x64-installer') return `The-Line-${version}-windows-x64.exe` // Fork change: this fork's name
   if (assetKey === 'linux-x64-deb') return `open-skydive_${version}_amd64.deb`
   if (assetKey === 'linux-x64-tar') return 'open-skydive-linux-x64.tar.gz'
   return null

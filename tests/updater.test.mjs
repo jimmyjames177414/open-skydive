@@ -113,8 +113,8 @@ test('createUpdater verifies SHA-256, supports legacy release fallback, blocks T
           releaseUrl: 'https://evil.example/phish',
           assets: {
             'win32-x64-installer': {
-              name: `Open-Skydive-${remoteVersion}-windows-x64.exe`,
-              url: `${base}/download/v${remoteVersion}/Open-Skydive-${remoteVersion}-windows-x64.exe`,
+              name: `The-Line-${remoteVersion}-windows-x64.exe`,
+              url: `${base}/download/v${remoteVersion}/The-Line-${remoteVersion}-windows-x64.exe`,
               sha256: digest,
             },
           },
@@ -130,7 +130,7 @@ test('createUpdater verifies SHA-256, supports legacy release fallback, blocks T
       res.writeHead(200).end('ok')
       return
     }
-    if (req.url === `/releases/download/v${remoteVersion}/Open-Skydive-${remoteVersion}-windows-x64.exe`) {
+    if (req.url === `/releases/download/v${remoteVersion}/The-Line-${remoteVersion}-windows-x64.exe`) {
       const body = serveCorrupt ? Buffer.from('corrupt-payload') : payload
       res.writeHead(200, { 'content-length': String(body.length) }).end(body)
       return
@@ -183,7 +183,7 @@ test('createUpdater verifies SHA-256, supports legacy release fallback, blocks T
     serveCorrupt = true
     const failed = await updater.check()
     assert.equal(failed.phase, 'error')
-    assert.equal(existsSync(join(dir, 'userData', 'updates', 'Open-Skydive-0.7.0-windows-x64.exe')), false)
+    assert.equal(existsSync(join(dir, 'userData', 'updates', 'The-Line-0.7.0-windows-x64.exe')), false)
 
     // 3. Valid download reaches ready state and clamps untrusted releaseUrl to trusted origin.
     serveCorrupt = false
@@ -193,7 +193,7 @@ test('createUpdater verifies SHA-256, supports legacy release fallback, blocks T
     assert.equal(ready.releaseUrl, `${baseUrl}/tag/v0.7.0`)
 
     // 4. Post-download TOCTOU tampering before apply() is caught and blocked.
-    const stagedExe = join(dir, 'userData', 'updates', 'Open-Skydive-0.7.0-windows-x64.exe')
+    const stagedExe = join(dir, 'userData', 'updates', 'The-Line-0.7.0-windows-x64.exe')
     writeFileSync(stagedExe, 'tampered-on-disk')
     await assert.rejects(() => updater.apply(), /校验未通过/)
     assert.equal(quitCount, 0)
@@ -666,8 +666,8 @@ test('createUpdater rejects unsafe Windows installRoot and blocks concurrent/pos
           tag: 'v0.8.0',
           assets: {
             'win32-x64-installer': {
-              name: 'Open-Skydive-0.8.0-windows-x64.exe',
-              url: `${baseUrl}/download/v0.8.0/Open-Skydive-0.8.0-windows-x64.exe`,
+              name: 'The-Line-0.8.0-windows-x64.exe',
+              url: `${baseUrl}/download/v0.8.0/The-Line-0.8.0-windows-x64.exe`,
               sha256: digest,
             },
           },
@@ -675,7 +675,7 @@ test('createUpdater rejects unsafe Windows installRoot and blocks concurrent/pos
         { status: 200, headers: { 'content-type': 'application/json' } },
       )
     }
-    if (url.endsWith('/Open-Skydive-0.8.0-windows-x64.exe')) {
+    if (url.endsWith('/The-Line-0.8.0-windows-x64.exe')) {
       return new Response(payload, { status: 200, headers: { 'content-length': String(payload.length) } })
     }
     return new Response('not found', { status: 404 })
@@ -746,7 +746,7 @@ test('createUpdater rejects unsafe Windows installRoot and blocks concurrent/pos
     })
 
     assert.equal((await updater.check()).phase, 'ready')
-    const stagedExe = join(dir, 'raceData', 'updates', 'Open-Skydive-0.8.0-windows-x64.exe')
+    const stagedExe = join(dir, 'raceData', 'updates', 'The-Line-0.8.0-windows-x64.exe')
     assert.equal(existsSync(stagedExe), true)
     const fetchesBeforeApply = fetchCount
 
