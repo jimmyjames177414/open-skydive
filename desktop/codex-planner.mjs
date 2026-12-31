@@ -1,3 +1,4 @@
+// Fork change, for The Line: shows and uses the name The Line.
 import { execFile as execFileCb, spawn as spawnChild } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -1,3 +1,4 @@
+// Fork change, for The Line: shows and uses the name The Line.
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { posix } from 'node:path'

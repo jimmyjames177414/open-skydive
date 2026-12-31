@@ -1,3 +1,4 @@
+// Fork change, for The Line: the Windows build is called The Line.
 // Usage: node tools/build-installers.mjs darwin-arm64|win32-x64|linux-x64 electron.zip [--check] [--with-voice <archive-or-dir>]
 // Signed Mac: npm run package:mac:signed [-- --with-voice <archive-or-dir>]
 import { execFileSync } from 'node:child_process'
