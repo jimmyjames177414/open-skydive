@@ -11,6 +11,10 @@
 > **Moving from Open Skydive:** quit it and uninstall it first, then install The Line. The two share settings, so they cannot run at the same time. Your settings stay, but turn **Open at login** off and on again, because Windows still points it at the old program. Version 0.7.1001 cannot update itself to The Line.
 >
 > The download buttons and links below are Valen Team's own builds and do **not** include these changes.
+>
+> **The film under this box, 81 seconds,** shows how The Line asks Windows what is under the mouse before it clicks on its own, how it answers out loud, what leaves your PC, and which part is Valen Team's work. The window in it is the app's own, with a made-up task; the rest is drawn. The voices are computer-made. To look at the window yourself without installing anything: `npm run demo` (needs Node.js), then open the address it prints.
+
+https://github.com/user-attachments/assets/48e75db5-1161-4642-9f39-fd80931f52c5
 
 <p align="center">
   <picture>
