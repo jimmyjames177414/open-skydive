@@ -9,10 +9,11 @@ const read = (file) => readFileSync(new URL(file, root), 'utf8')
 const kept = [
   ['desktop/start.mjs', /as Open Skydive\.$/],
   ['desktop/start.mjs', /app\.setPath\('userData', join\(app\.getPath\('appData'\), 'Open Skydive'\)\)$/],
+  ['desktop/main.mjs', /app\.setPath\('userData', join\(app\.getPath\('appData'\), 'Open Skydive'\)\)$/],
   ['desktop/updater.mjs', /Open Skydive\.(?:update-|app)/],
 ]
 
-// An upstream merge can bring the old name back without a conflict.
+// An upstream merge can bring one of its names in without a conflict.
 test('the app and its Windows installer show the name The Line', () => {
   const files = ['ui/', 'desktop/'].flatMap((dir) =>
     readdirSync(new URL(dir, root), { withFileTypes: true })
@@ -23,7 +24,7 @@ test('the app and its Windows installer show the name The Line', () => {
   const found = files.flatMap((file) =>
     read(file)
       .split(/\r?\n/)
-      .filter((line) => line.includes('Open Skydive') && !line.includes('CompanyName'))
+      .filter((line) => /(?:Open|Valen) Skydive/.test(line) && !line.includes('CompanyName'))
       .filter((line) => !kept.some(([name, pattern]) => name === file && pattern.test(line)))
       .map((line) => file + ': ' + line.trim()),
   )

@@ -22,7 +22,7 @@ defaults:
 jobs:
   watch:
     name: Look for a new upstream release
-    if: github.repository != 'Valen-Team/open-skydive'
+    if: github.repository != 'Valen-Team/valen-skydive'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -35,9 +35,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$(gh api repos/Valen-Team/open-skydive/releases/latest --jq .tag_name)"
+          tag="$(gh api repos/Valen-Team/valen-skydive/releases/latest --jq .tag_name)"
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Unexpected upstream tag"; exit 1; }
-          git fetch --no-tags https://github.com/Valen-Team/open-skydive.git "refs/tags/$tag"
+          git fetch --no-tags https://github.com/Valen-Team/valen-skydive.git "refs/tags/$tag"
           release="$(git rev-parse 'FETCH_HEAD^{commit}')"
           if git merge-base --is-ancestor "$release" HEAD; then
             echo "Up to date: this fork already contains upstream $tag." | tee -a "$GITHUB_STEP_SUMMARY"
@@ -53,7 +53,7 @@ jobs:
           conflicts="$(git merge-tree --write-tree --name-only --no-messages HEAD "$release" | tail -n +2)" || status=$?
           (( status <= 1 )) || { echo "::error::git merge-tree failed"; exit 1; }
           {
-            echo "Valen Team published [$tag](https://github.com/Valen-Team/open-skydive/releases/tag/$tag)."
+            echo "Valen Team published [$tag](https://github.com/Valen-Team/valen-skydive/releases/tag/$tag)."
             echo
             # Some conflicts name no file, so only the exit status says whether the merge is clean.
             if (( status == 0 )); then

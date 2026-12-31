@@ -465,7 +465,7 @@ export async function detectCodexCli({
 }
 
 function createIsolatedDir() {
-  const dir = mkdtempSync(join(tmpdir(), 'open-skydive-codex-'))
+  const dir = mkdtempSync(join(tmpdir(), 'valen-skydive-codex-'))
   if (process.platform !== 'win32') chmodSync(dir, 0o500)
   return dir
 }

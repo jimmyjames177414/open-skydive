@@ -1,8 +1,8 @@
 # 设备测试报告模板
 
-[English](testing.md#sharing-a-device-report) · [第一次使用 Open Skydive](getting-started.zh-CN.md)
+[English](testing.md#sharing-a-device-report) · [第一次使用 Valen Skydive](getting-started.zh-CN.md)
 
-只测一个步骤，或者测试失败，也值得提交报告。请尽量回复到已在跟踪该平台或语言的 issue，例如 [Windows 10 和 11](https://github.com/Valen-Team/open-skydive/issues/144)、[孟加拉语和印地语](https://github.com/Valen-Team/open-skydive/issues/145)、[X11 上的 Linux 安装包](https://github.com/Valen-Team/open-skydive/issues/195)、[原生 Wayland](https://github.com/Valen-Team/open-skydive/issues/196) 或[实时会话打断](https://github.com/Valen-Team/open-skydive/issues/226)。把下面的模板复制到评论里，填写适用的项目。
+只测一个步骤，或者测试失败，也值得提交报告。请尽量回复到已在跟踪该平台或语言的 issue，例如 [Windows 10 和 11](https://github.com/Valen-Team/valen-skydive/issues/144)、[孟加拉语和印地语](https://github.com/Valen-Team/valen-skydive/issues/145)、[X11 上的 Linux 安装包](https://github.com/Valen-Team/valen-skydive/issues/195)、[原生 Wayland](https://github.com/Valen-Team/valen-skydive/issues/196) 或[实时会话打断](https://github.com/Valen-Team/valen-skydive/issues/226)。把下面的模板复制到评论里，填写适用的项目。
 
 ## 先分清测试模式
 
@@ -51,41 +51,6 @@
 - **显示缩放：** <!-- 例如主显示器 150% -->
 - **显示服务器：** <!-- X11、原生 Wayland 或 XWayland -->
 - **语音语言和输入方式：** <!-- 例如普通话加按住说话，或键入指令 -->
-
-</details>
-```
-
-## 示例
-
-以下内容纯属虚构，仅演示填写方式，不是真实的测试结果：
-
-```markdown
-### 设备测试报告
-
-- **操作系统和版本：** Windows 11 23H2
-- **设备：** 示例笔记本，16 GB 内存
-- **应用版本或提交：** v0.6.5
-- **构建方式：** 安装包
-- **测试模式：** 真实设备（真人对着笔记本麦克风说话，没有使用合成语音或模拟服务）
-
-**操作步骤**
-
-1. 打开练习画布，开始按住说话。
-2. 说“打开筛选，选择已完成”，在点击前打断。
-3. 说“改用进行中，继续”。
-
-**预期结果：** 只批准并点击一次“进行中”，不点击“已完成”。
-
-**实际结果：** 点击前停下了，但说完“继续”后仍显示“已暂停”，没有出现新的审批。重试两次，结果相同。
-
-**跳过的检查和原因：** 没有测试 Windows 10，因为手边没有设备。
-
-<details>
-<summary>可选信息</summary>
-
-- **显示缩放：** 125%
-- **显示服务器：** 不适用
-- **语音语言和输入方式：** 普通话，按住说话
 
 </details>
 ```

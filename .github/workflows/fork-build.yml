@@ -154,4 +154,4 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "The Line $VERSION" \
-            --notes "The Line: a modified fork of Valen Team's Open Skydive $upstream. Unsigned. See [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) for what differs."
+            --notes "The Line: a modified fork of Valen Team's Valen Skydive $upstream. Unsigned. See [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) for what differs."

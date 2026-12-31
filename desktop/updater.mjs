@@ -27,6 +27,8 @@ const PKEXEC = '/usr/bin/pkexec'
 // Fork change: updates come from this fork, or upstream builds would undo its changes.
 const DEFAULT_REPO = 'jimmyjames177414/the-line'
 const DEFAULT_BASE_URL = `https://github.com/${DEFAULT_REPO}/releases`
+// Fork change: the address this fork had before it was renamed, never upstream's.
+const LEGACY_BASE_PREFIX = 'https://github.com/jimmyjames177414/open-skydive/releases/'
 const VERSION_RE = /^\d+\.\d+\.\d+$/
 const DIGEST_RE = /^[0-9a-f]{64}$/
 const MAX_REDIRECTS = 5
@@ -799,12 +801,19 @@ export function createUpdater({
     return first ? [first, ...sources.filter((s) => s.id !== preferredId)] : [...sources]
   }
 
+  function trustedPrefix(source, href) {
+    return (
+      href.startsWith(source.basePrefix) ||
+      (source.basePrefix === `${DEFAULT_BASE_URL}/` && href.startsWith(LEGACY_BASE_PREFIX))
+    )
+  }
+
   function safeReleaseUrl(source, candidate, tag) {
     const fallback = `${source.baseHref}/tag/${tag}`
     if (!candidate) return fallback
     try {
       const parsed = parseUpdateUrl(candidate, undefined, allowLoopbackHttp)
-      return parsed.href.startsWith(source.basePrefix) ? parsed.href : fallback
+      return trustedPrefix(source, parsed.href) ? parsed.href : fallback
     } catch {
       return fallback
     }
@@ -812,7 +821,7 @@ export function createUpdater({
 
   function safeAssetUrl(source, candidate) {
     const parsed = parseUpdateUrl(candidate, undefined, allowLoopbackHttp)
-    if (!parsed.href.startsWith(source.basePrefix)) {
+    if (!trustedPrefix(source, parsed.href)) {
       throw Error('更新包地址不在受信任的发布源下')
     }
     return parsed.href

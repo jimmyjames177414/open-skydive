@@ -20,7 +20,6 @@ import { createControlObserver } from '../src/local-evidence.mjs'
 import { AudioCoordinator, SpeechTurns } from './duplex.mjs'
 import { createYieldController } from '../src/yield-policy.mjs'
 import { createFollowUpRouter } from './follow-up-router.mjs'
-import { createNativeApproval } from './native-approval.mjs'
 import {
   FULL_PANEL_MIN_HEIGHT,
   FULL_PANEL_WIDTH,
@@ -31,15 +30,6 @@ import {
 import { VoiceOnset, createStableFinalGate, createVoiceReadiness } from './voice-readiness.mjs'
 import { createKnownAppIndex, executeKnownAppAction } from './known-apps.mjs'
 import { createModelConnectionPool, createWakeWarmup, resolveSelectedModelEndpoint } from './instant-warmup.mjs'
-import { getFileDropCapabilities, performFileDrop } from './file-drop.mjs'
-import { getNativeMenuCapabilities, navigatePopupMenu, selectMenuItem } from './native-menu.mjs'
-import {
-  commitAndVerifyEdit,
-  getNativeFileOpsCapabilities,
-  openFileViaDialog,
-  saveFileViaDialog,
-  verifyAfterWindowClose,
-} from './native-file-ops.mjs'
 import { createSetup } from './setup.mjs'
 import { probeConnection } from './probe.mjs'
 import { createCodexBootstrapController } from './codex-bootstrap.mjs'
@@ -55,7 +45,6 @@ import { discoverLocalModels } from './local-discovery.mjs'
 import { SpeechPool } from './speech-pool.mjs'
 import { parseBudget } from '../src/activity.mjs'
 import { viewport } from '../src/viewport.mjs'
-import { createVoiceTest } from '../src/voice-test.mjs'
 import { canvasGoal } from '../src/canvas-state.mjs'
 import { Session, defaults, openPractice } from '../src/session.mjs'
 import { StalePlan } from '../src/planning-turn.mjs'
@@ -112,7 +101,7 @@ import {
   resolveVoicePack,
 } from './speech.mjs'
 import { createUpdater, detectAppRuntime } from './updater.mjs'
-import { createUpdatePrompt, pickOfflineUpdate } from './update-prompt.mjs'
+import { createUpdatePrompt } from './update-prompt.mjs'
 import { claimSingleInstance, revealWindow } from './single-instance.mjs'
 import {
   applyPanelBounds,
@@ -138,6 +127,9 @@ import { createWorkflowRunner, createWorkflowStore } from './workflows.mjs'
 import { createGlobalPttController, createShortcutManager, detectGlobalPttCapability } from './global-ptt.mjs'
 
 const { app, BrowserWindow, Menu, dialog, globalShortcut, ipcMain, screen, shell, systemPreferences } = electron
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  app.setPath('userData', join(app.getPath('appData'), 'Open Skydive'))
+}
 const screenshotSize = (frame) => electron.nativeImage.createFromDataURL(frame).getSize()
 const modelPool = createModelConnectionPool()
 const nativePlanner = (slot, provider) => createNativePlanner(slot, provider, screenshotSize, modelPool.send)
@@ -206,7 +198,6 @@ let trayController = null
 let globalPttController = null
 let shortcutManager = null
 let recordingShortcuts = false
-let geometry = null
 let shortcut = ''
 let shortcutConflicts = { toggle: false, globalPtt: false }
 
@@ -220,7 +211,6 @@ const ocr = createOcrReader()
 
 let mic = false
 let testingMic = false
-let practiceReady = false
 const speechWarmupEnabled = process.env.SKYDIVE_SPEECH_WARMUP !== '0'
 let speechPack
 let speechLanguage = 'zh'
@@ -272,18 +262,6 @@ function activeSpeechConfig(speed = session.config.speed) {
   }
 }
 
-const voiceTest = createVoiceTest({
-  speech,
-  audio,
-  send,
-  busy: () => testingMic || mic || ptt.isActive() || control || pendingPortal || session.controller,
-  allowMic: () => process.platform !== 'darwin' || systemPreferences.askForMediaAccess('microphone'),
-  getConfig: () => {
-    const cfg = activeSpeechConfig(session.config.speed)
-    return { path: cfg.path, speed: cfg.speed, pack: cfg.pack, language: cfg.language }
-  },
-})
-
 function restrict(w) {
   w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   w.webContents.on('will-navigate', (e) => e.preventDefault())
@@ -317,18 +295,13 @@ async function captureMaskedWithMeta(signal, compact = false, guard = overlayCap
   })
 }
 
-async function image(signal, compact = false, { hideInk = false } = {}) {
+async function image(signal, compact = false) {
   if (control) {
     const cap = await captureMaskedWithMeta(signal, compact)
     return cap.frame
   }
-  let native
-  try {
-    const box = await request('bounds', hideInk ? { hideInk: true } : null, signal)
-    native = await win.webContents.capturePage(box)
-  } finally {
-    if (hideInk) send('restoreInk')
-  }
+  const box = await request('bounds', null, signal)
+  const native = await win.webContents.capturePage(box)
   if (native.isEmpty()) throw Error('练习画布还未准备好')
   const photo = native.getSize().width > 900 ? native.resize({ width: 900 }) : native
   return 'data:image/jpeg;base64,' + photo.toJPEG(76).toString('base64')
@@ -494,26 +467,6 @@ const grid = createGrid({
     if (!session.task) session.update('error', message)
   },
 })
-
-const nativeApproval = createNativeApproval({
-  getControl: () => control,
-  getConfig: () => session.config,
-  captureBlocked: () => trayController?.captureBlocked(),
-  getWindow: () => win,
-  dialog,
-})
-const confirmNativeOperation = nativeApproval.confirm
-
-function nativeOperationCapabilities() {
-  const trusted =
-    process.platform === 'darwin' ? Boolean(systemPreferences.isTrustedAccessibilityClient?.(false)) : false
-  const ctx = { platform: process.platform, sessionType: axSessionType(), trusted }
-  return {
-    fileDrop: getFileDropCapabilities(ctx),
-    nativeMenu: getNativeMenuCapabilities(ctx),
-    nativeFileOps: getNativeFileOpsCapabilities(ctx),
-  }
-}
 
 function canArrangeMacWindows() {
   return (
@@ -780,7 +733,6 @@ const host = {
     mark({ name: 'clearPreview' })
   },
   forget: () => ocr.clear(),
-  anchors: () => (control ? null : geometry),
   async locate(command, signal) {
     const labels = await ocr.scan(await image(signal), signal, config.ocrLang)
     return resolveLabel(command, labels)
@@ -895,7 +847,6 @@ const host = {
     const axContext = control && task.config.axTree ? task.axContext : null
     const view = {
       ...task,
-      controls: control ? undefined : geometry,
       axContext: axContext ?? undefined,
     }
     const actions = await task.streamActions(
@@ -1056,7 +1007,6 @@ function warmSpeech(speed = session.config.speed) {
     !speechWarmupEnabled ||
     mic ||
     testingMic ||
-    voiceTest.active ||
     !win ||
     win.isDestroyed() ||
     !win.isVisible() ||
@@ -1255,10 +1205,9 @@ const wakeWarmup = createWakeWarmup({
         !win.isMinimized() &&
         !trayController?.captureBlocked() &&
         !mic &&
-        !testingMic &&
-        !voiceTest.active,
+        !testingMic,
     ),
-  warmSpeech: () => (control || practiceReady) && warmSpeech(),
+  warmSpeech: () => control && warmSpeech(),
   warmAx: () => Boolean(control && (session.config.localAx || session.config.axTree) && (getAxCollector()?.warmup(), true)),
   warmKnownApps: () => knownAppIndex.snapshot(),
   getSelectedEndpoint: () => resolveSelectedModelEndpoint(config, session.config),
@@ -1447,7 +1396,6 @@ const ptt = new PttSession({
 })
 
 function stopMic(reason = 'mic-stop', { mute = false } = {}) {
-  voiceTest.stop()
   testingMic = false
   resetBargeInOnset()
   audio.releaseInput('local-mic')
@@ -2097,13 +2045,10 @@ async function configure(options = {}, notify = true) {
   void wakeWarmup.wake()
 }
 
-async function startMic(options = false) {
-  const inStudio = typeof options === 'object' && options !== null ? options.inStudio === true : options === true
-  const isPtt = typeof options === 'object' && options !== null && options.ptt === true
+async function startMic(options = {}) {
+  const isPtt = options.ptt === true
   const isGlobalPtt = isPtt && options.global === true
   const pttId = isPtt ? options.pttId : null
-  if (inStudio && (session.config.mode !== 'local' || control || session.config.guide || session.controller))
-    throw Error('请先回到本地练习画布')
   if (isGlobalPtt && audio.inputOwner && audio.inputOwner.id !== 'local-mic') {
     throw Error('麦克风正被占用，请稍后重试')
   }
@@ -2142,7 +2087,7 @@ async function startMic(options = false) {
   const streamingPack = Boolean(getSpeechPack(active.pack).streaming)
   bargeInOnset = new VoiceOnset()
   offlineOnsetId = streamingPack ? undefined : 0
-  if (!isPtt && !inStudio && !streamingPack) {
+  if (!isPtt && !streamingPack) {
     onset = new VoiceOnset(timing)
   }
   speech.start({
@@ -2166,16 +2111,12 @@ async function startMic(options = false) {
     onUnrecognized(onsetId) {
       if (run !== voiceRun) return
       if (isPtt) ptt.unrecognized()
-      else if (!inStudio) turns.local('', true, { offline: true, onsetId })
+      else turns.local('', true, { offline: true, onsetId })
     },
     onText(text, final, onsetId) {
       if (run !== voiceRun || (!mic && !ptt.isActive())) return
       if (isPtt) {
         ptt.onTranscript(text, final, onsetId)
-        return
-      }
-      if (inStudio) {
-        send('studioTranscript', { text, final })
         return
       }
       onset?.transcript(final)
@@ -2215,7 +2156,7 @@ function permissionHandlers() {
   const audioOnly = (wc, permission, _origin, details) =>
     wc === win.webContents &&
     permission === 'media' &&
-    (mic || testingMic || voiceTest.active) &&
+    (mic || testingMic) &&
     details?.mediaType !== 'video'
   profile.setPermissionCheckHandler(audioOnly)
   profile.setPermissionRequestHandler((wc, permission, callback, details) => {
@@ -2309,7 +2250,6 @@ function capabilities() {
     displays: listDisplays(screen),
     capsule: capsuleShell ? capsuleShell.getState() : null,
     voiceReadiness: voiceReadiness.snapshot(),
-    nativeOps: nativeOperationCapabilities(),
     axTree: {
       supported: axSupported,
       disabledByEnv: process.env.SKYDIVE_AX_TREE === '0',
@@ -2388,15 +2328,9 @@ function windowControls() {
       finishStartupShow()
       return true
     },
-    expand() {
-      if (!control) makeStudio()
-    },
     macSurface(data) {
       if (process.platform !== 'darwin' || control || selecting) return
       makeStudio(data)
-    },
-    macHide() {
-      if (process.platform === 'darwin') trayController?.hideToTray('mac-hide')
     },
     macReauthorize: askPermission,
     macRequestPermission: askPermission,
@@ -2408,12 +2342,6 @@ function speechControls() {
     testMic(data) {
       testingMic = data === true && !mic && !audio.inputOwner && !control
       return testingMic
-    },
-    async voiceTest(data) {
-      if (!Number.isSafeInteger(data?.id)) return false
-      if (data.stop) return voiceTest.stop(data.id)
-      if (!activeSpeechConfig().ready) return 'missing'
-      return await voiceTest.start(data.id)
     },
     setSpeechPrefs(data) {
       let speechChanged = false
@@ -2435,10 +2363,9 @@ function speechControls() {
           speechPrefsInitialized = true
         }
         if (speechChanged) {
-          if (voiceTest.active) voiceTest.stop(undefined, { cancelled: true })
           if (mic || ptt.isActive()) stopMic('speech-switch')
           if (!activeSpeechConfig().ready) speech.close()
-          else if (speechWarmupEnabled && (control || practiceReady)) warmSpeech()
+          else if (speechWarmupEnabled && control) warmSpeech()
         }
       }
       return {
@@ -2460,25 +2387,6 @@ function supportControls() {
         resume: data?.resume !== false,
       })
     },
-    cancelUpdate(data) {
-      return updater.cancel({ discardPartial: Boolean(data?.discardPartial) })
-    },
-    acknowledgeUpgrade() {
-      return updater.acknowledgeUpgrade()
-    },
-    listUpdateSources() {
-      return updater.listSources()
-    },
-    setUpdateSource(data) {
-      return updater.setSource(data?.sourceId)
-    },
-    async importOfflineUpdate() {
-      return await pickOfflineUpdate({
-        updater,
-        language: updateLanguage,
-        show: (options) => dialog.showOpenDialog(win, options),
-      })
-    },
     cancelVoiceInstall() {
       if (!installingChild || voiceProgress === null) return { cancelled: false }
       installingChild.stdin.end()
@@ -2489,20 +2397,10 @@ function supportControls() {
       if (result.ok && process.platform === 'darwin') makeStudio()
       return result
     },
-    setHotkey(data) {
-      setShortcutRecording(false)
-      return shortcutManager.setHotkey(data?.hotkey)
-    },
-    setAutoUpdate(data) {
-      return updater.setAutoCheck(Boolean(data))
-    },
     async applyUpdate() {
       const outcome = await applyUpdate()
       if (outcome?.action === 'deferred') throw Error('请先结束当前任务或录音，再重试更新')
       return updater.status()
-    },
-    revealMacApp() {
-      if (macBundle) shell.showItemInFolder(macBundle)
     },
     async openSettings(data) {
       if (process.platform === 'win32' && data === 'microphone')
@@ -2698,18 +2596,6 @@ function displayControls() {
     displays() {
       return listDisplays(screen)
     },
-    async selectRegion(data) {
-      const picked = await chooseRegion(data)
-      if (!picked) return null
-      if (picked.fullScreen) {
-        pendingWorkspaceRegion = null
-        pendingWorkspaceDisplayId = picked.displayId ?? null
-        return { fullScreen: true, displayId: picked.displayId ?? null }
-      }
-      pendingWorkspaceRegion = picked
-      pendingWorkspaceDisplayId = picked.displayId ?? null
-      return picked
-    },
     layout(data) {
       if (control && Number.isFinite(data)) {
         if (capsuleShell) {
@@ -2729,26 +2615,8 @@ function displayControls() {
         }
       }
     },
-    anchors(data) {
-      geometry = data
-      practiceReady = true
-      warmSpeech(session.config.speed)
-    },
     async configure(data) {
       await configure(data)
-    },
-    async localAxSnapshot(data) {
-      return await localAx.snapshot(data && typeof data === 'object' ? data : {})
-    },
-    async localAxHitTest(data) {
-      return await localAx.hitTest(data && typeof data === 'object' ? data : {})
-    },
-    localAxState() {
-      return localAx.getCached()
-    },
-    localAxClear() {
-      localAx.clear()
-      return true
     },
   }
 }
@@ -2880,21 +2748,6 @@ function widgetsControls() {
       if (data === 'tray') return capsuleShell.hideToTray('renderer-capsule-tray')
       return capsuleShell.toggleCapsuleMode().state
     },
-    capsuleLayout(data) {
-      if (!capsuleShell) return null
-      return capsuleShell.resizeForContent({
-        contentHeight: Number(data?.height) || 0,
-        popoverHeight: Number(data?.popoverHeight) || 0,
-        width: Number(data?.width) || null,
-      })
-    },
-    capsulePrefs(data) {
-      if (!capsuleLayout) return null
-      return capsuleLayout.setPreferences(data)
-    },
-    capsuleStatus() {
-      return capsuleShell ? capsuleShell.getState() : null
-    },
     micState(data) {
       const ev = data?.event
       const run = Number.isInteger(data?.run) ? data.run : voiceRun
@@ -2928,55 +2781,8 @@ function widgetsControls() {
   }
 }
 
-function documentsControls() {
-  return {
-    nativeOpsCapabilities() {
-      return nativeOperationCapabilities()
-    },
-    async nativeOps(data) {
-      const owner = await confirmNativeOperation(data)
-      const deps = {
-        platform: process.platform,
-        control: owner,
-        assertUnlocked: () => owner.assertUnlocked(),
-        signal: owner.abortController.signal,
-        allowedRoots: data?.files,
-      }
-      const nativeAction = data?.action
-      if (nativeAction === 'fileDrop') {
-        return await performFileDrop(
-          {
-            ...data,
-            area: control.area,
-            panels: win && !win.isDestroyed() ? [win.getBounds()] : [],
-            protectedRects: session.task?.axContext?.protectedRects ?? [],
-          },
-          deps,
-        )
-      }
-      if (nativeAction === 'selectMenu') return await selectMenuItem(data, deps)
-      if (nativeAction === 'navigatePopup') return await navigatePopupMenu(data, deps)
-      if (nativeAction === 'openFileDialog') return await openFileViaDialog(data, deps)
-      if (nativeAction === 'saveFileDialog') {
-        return await saveFileViaDialog(
-          { ...data, overwrite: data?.overwrite === 'confirmed' ? 'confirmed' : false },
-          deps,
-        )
-      }
-      if (nativeAction === 'commitEdit') return await commitAndVerifyEdit(data, deps)
-      if (nativeAction === 'verifyClose') return await verifyAfterWindowClose(data, deps)
-      throw Error('不支持的原生文件操作')
-    },
-  }
-}
-
 function actionsControls() {
   return {
-    erase() {
-      grid.clear()
-      controlNumbers.invalidate('cleared')
-      mark({ name: 'clear' })
-    },
     stop() {
       yieldController?.noteHardStop?.('user-stopped')
       followUpRouter?.cancel?.('user-stopped', { pauseIfActive: false })
@@ -2989,9 +2795,6 @@ function actionsControls() {
     escape() {
       pendingPortal?.abort()
       if (!control || !control.capabilities?.keyState) escapeSession()
-    },
-    exit() {
-      exitControl()
     },
     async mic(data) {
       if (data && typeof data === 'object') {
@@ -3009,7 +2812,7 @@ function actionsControls() {
           return await startMic({ ptt: true, pttId: data.pttId })
         }
       }
-      if (data === true || data === 'studio') return await startMic(data === 'studio')
+      if (data === true) return await startMic()
       stopMic('ipc-stop')
     },
   }
@@ -3019,9 +2822,6 @@ function systemControls() {
   return {
     setTrayPreferences(data) {
       return trayController ? trayController.setPreferences(data) : null
-    },
-    hideToTray() {
-      return trayController ? trayController.hideToTray('renderer-hide') : false
     },
     trayStatus() {
       return trayController ? trayController.status() : null
@@ -3094,9 +2894,6 @@ function lifecycleControls() {
       supersedeSpeech()
       session.resume()
     },
-    fault(data) {
-      fault(String(data).slice(0, 180))
-    },
     reset() {
       stopMic('reset')
       session.forget()
@@ -3104,10 +2901,6 @@ function lifecycleControls() {
     quit() {
       if (trayController?.status().trayEnabled) win.close()
       else if (trayController) trayController.quit()
-      else app.quit()
-    },
-    quitApp() {
-      if (trayController) trayController.quit()
       else app.quit()
     },
     minimize() {
@@ -3131,7 +2924,6 @@ function createControlHandlers() {
     workflowsControls(),
     sharingControls(),
     widgetsControls(),
-    documentsControls(),
     actionsControls(),
     systemControls(),
     lifecycleControls(),
@@ -3148,9 +2940,8 @@ function register() {
   ipcMain.on('reply', (e, id, value) => {
     if (valid(e)) requests.get(id)?.(value)
   })
-  ipcMain.on('pcm', (e, chunk, testId) => {
+  ipcMain.on('pcm', (e, chunk) => {
     if (!valid(e) || !(chunk instanceof Float32Array) || chunk.length > 2400) return
-    if (testId !== undefined) return voiceTest.push(testId, chunk)
     if (!mic || audio.inputOwner?.id !== 'local-mic') return
     const pcmFrame = voiceReadiness.observePcm(chunk, voiceRun)
     if (pcmFrame?.speechActive && session.task) {
@@ -3189,13 +2980,10 @@ function register() {
           'openPractice',
           'submit',
           'controlNumbers',
-          'selectRegion',
           'resume',
           'workflowRun',
           'workflowDisambiguate',
-          'nativeOps',
         ].includes(op) ||
-          (op === 'voiceTest' && !data?.stop) ||
           (op === 'testMic' && data) ||
           (op === 'mic' && data && data.action !== 'cancel' && data.action !== 'mute'))
       )
@@ -3298,7 +3086,7 @@ else
     syncConfig(setup.config)
     Menu.setApplicationMenu(
       process.platform === 'darwin'
-        ? Menu.buildFromTemplate([{ role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
+        ? Menu.buildFromTemplate([{ label: 'The Line', role: 'appMenu' }, { role: 'editMenu' }, { role: 'windowMenu' }])
         : null,
     )
     win = new BrowserWindow({
@@ -3480,9 +3268,7 @@ else
       isCaptureBlocked: () => Boolean(trayController?.captureBlocked() || selecting || recordingShortcuts),
       hasVoicePack: () => activeSpeechConfig().ready,
       onStart: async (pttId) => {
-        if (!win || win.isDestroyed() || selecting || recordingShortcuts || (!control && !practiceReady)) {
-          return false
-        }
+        if (!win || win.isDestroyed() || selecting || recordingShortcuts || !control) return false
         const sampleRate = await startMic({ ptt: true, pttId, global: true })
         if (!sampleRate) return false
         send('globalPttStart', { pttId, sampleRate })
@@ -3558,12 +3344,10 @@ else
     win.on('hide', () => {
       if (recordingShortcuts) setShortcutRecording(false)
       wakeWarmup.suspend()
-      voiceTest.stop(undefined, { cancelled: true })
       if (!mic) speech.close()
     })
     win.on('minimize', () => {
       wakeWarmup.suspend()
-      voiceTest.stop(undefined, { cancelled: true })
       if (!mic) speech.close()
     })
     win.on('show', () => {

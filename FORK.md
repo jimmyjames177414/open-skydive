@@ -1,6 +1,6 @@
 # About The Line
 
-The Line is a modified copy of [Valen-Team/open-skydive](https://github.com/Valen-Team/open-skydive) (Apache-2.0). Windows is the only platform built and released here.
+The Line is a modified copy of [Valen-Team/valen-skydive](https://github.com/Valen-Team/valen-skydive) (Apache-2.0), which was called Open Skydive until version 0.7.1. Windows is the only platform built and released here.
 
 ## What differs from upstream
 
