@@ -15,6 +15,7 @@ import electron from 'electron'
 import { maintainWindowsPanel, raiseWindowsPanel } from './windows.mjs'
 import { createWindowsInputVerifier } from './windows-input-verifier.mjs'
 import { delay, isAxClick, modelText } from '../src/actions.mjs'
+import { createControlObserver } from '../src/local-evidence.mjs'
 import { AudioCoordinator, SpeechTurns } from './duplex.mjs'
 import { createYieldController } from '../src/yield-policy.mjs'
 import { createFollowUpRouter } from './follow-up-router.mjs'
@@ -370,6 +371,7 @@ function resolveAxPid(id) {
 
 function closeAxCollector() {
   localAx.clear()
+  approvalAx.clear()
   if (axCollector) {
     void axCollector.close()
     axCollector = null
@@ -387,7 +389,7 @@ function getAxCollector() {
   return axCollector
 }
 
-const localAx = createLocalAxAccess({
+const localAxOptions = {
   getConfig: () => session.config,
   hasControl: () => Boolean(control),
   assertAuthorized: () => control?.assertDisplay(),
@@ -399,7 +401,11 @@ const localAx = createLocalAxAccess({
   getDisplays: axDisplaysMeta,
   getCollector: getAxCollector,
   sessionType: axSessionType,
-})
+}
+const localAx = createLocalAxAccess(localAxOptions)
+
+// Separate from `localAx`, so reading before a click never clears the numbers the user is looking at.
+const approvalAx = createLocalAxAccess(localAxOptions)
 
 const controlNumbers = createControlNumberController({
   localAx,
@@ -566,6 +572,7 @@ function switchActiveDisplay(
   pendingWorkspaceDisplayId = res.display.id
   controlNumbers.invalidate('scope_changed')
   localAx.clear()
+  approvalAx.clear()
   grid.clear()
   ocr.clear()
   overlayCaptureGuard.reset()
@@ -784,6 +791,7 @@ const host = {
     return resolveLabel(command, labels)
   },
   observeLabel: createLabelObserver(observedFrames, (frame, signal) => ocr.scan(frame, signal, config.ocrLang)),
+  observeControls: createControlObserver(approvalAx),
   previewAnnotation(a) {
     if (!control) return
     mark(a)

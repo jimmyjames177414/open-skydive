@@ -112,6 +112,7 @@ const sources = {
     'fast.mjs',
     'follow-up.mjs',
     'key-detect.mjs',
+    'local-evidence.mjs',
     'local.mjs',
     'openai-models.mjs',
     'paused-questions.mjs',

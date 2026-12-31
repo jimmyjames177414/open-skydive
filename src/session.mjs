@@ -44,6 +44,7 @@ import { browserAddress, quickPlan, withdrawnAddress } from './fast.mjs'
 import { formatFollowUpRevision, validateFollowUpDecision } from './follow-up.mjs'
 import { compactHistoryMilestones, normalizeRevisions } from './context-compaction.mjs'
 import { planLocal, withdrawnCommand as withdrawn } from './local.mjs'
+import { EVIDENCE_ACTIONS } from './local-evidence.mjs'
 
 export const COUNTDOWN_MS = 2500
 export const REVISION_WAIT_MS = 10_000
@@ -2589,7 +2590,19 @@ export class Session {
       lowRiskClick: Boolean(a[lowRiskClick]),
       crossCheck,
     }
-    const decision = evaluateApproval(a, cfg, approvalContext)
+    let decision = evaluateApproval(a, cfg, approvalContext)
+    if (
+      decision.autoAllowed &&
+      decision.policy === 'turbo' &&
+      !axClick &&
+      EVIDENCE_ACTIONS.has(a.name) &&
+      typeof this.host.observeControls === 'function'
+    ) {
+      // A second look that can only add a question. It stays out of the action, the history and model requests.
+      const evidence = await untilAbort(this.host.observeControls(a, signal), signal)
+      signal.throwIfAborted()
+      decision = evaluateApproval(a, cfg, { ...approvalContext, ...evidence })
+    }
     const review = !!task.checkClick || !!task.resolveTarget || decision.requiresReview
     const strictWatch = Boolean(decision.safetyFloor)
     if (task.turn) task.turn.strictWatch = strictWatch

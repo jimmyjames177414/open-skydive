@@ -491,6 +491,15 @@ export function hasLocalClickEvidence(a, ctx = {}) {
   return label.length > 0
 }
 
+// Auto-run only: `needsEvidence` means this PC was asked what the input would land on.
+// A pointer needs a named control and typing needs a focused text field. Keys act on the
+// focused control, whose name and role the safety floor has already checked.
+function hasTargetEvidence(a, ctx) {
+  if (a.name === 'key') return true
+  if (a.name === 'type') return isEditableRole(ctx.axFocusedControl?.role)
+  return hasLocalClickEvidence(a, ctx)
+}
+
 export function hasVerifiedEditableTarget(ctx = {}) {
   if (ctx.focus == null) return false
   if (ctx.sensitiveFocused === true) return false
@@ -755,6 +764,18 @@ export function evaluateApproval(a, config, ctx = {}) {
       } else if (a.name === 'drag') {
         // Non-sensitive drag within verified focus/scope and clear of protectedRects.
         ok = ctx.focus != null
+      }
+      if (ok && ctx.needsEvidence && !hasTargetEvidence(a, ctx)) {
+        return {
+          policy: 'turbo',
+          requiresReview: true,
+          safetyFloor: 'risk-unknown',
+          reviewReason: FLOOR_MESSAGES['risk-unknown'],
+          allowCountdown: false,
+          allowGrouped: false,
+          reuseApproval: false,
+          autoAllowed: false,
+        }
       }
     }
     return {
