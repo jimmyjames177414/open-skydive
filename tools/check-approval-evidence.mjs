@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Windows only. Opens a small test window under a click-through one, like the app's own pointer layer,
-// asks Windows about it through the app's real reader, and checks what Auto-run would do on each spot.
-// It never clicks, types or calls a model.
+// and then a test page in Edge. Asks Windows about both through the app's real reader, and checks what
+// Auto-run would do on each spot. It never clicks, types or calls a model.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { createInterface } from 'node:readline'
+import { chromium } from 'playwright-core'
 import { createAxCollector } from '../desktop/ax.mjs'
 import { action } from '../src/actions.mjs'
 import { createControlObserver } from '../src/local-evidence.mjs'
@@ -35,7 +36,6 @@ $null = Add Button deleteAgain 'Delete' 260 70
 $null = Add TextBox subject '' 30 170
 $null = (Add TextBox password '' 30 220).UseSystemPasswordChar = $true
 $null = Add RichTextBox editor '' 30 270
-$null = (Add RichTextBox page '' 30 320).ReadOnly = $true
 $list = Add ListBox list '' 30 370
 $list.Height = 60
 $null = $list.Items.Add('Invoice A')
@@ -61,68 +61,129 @@ $form.Add_Shown({
 
 const autoRun = { desktop: true, mode: 'vision', brain: 'single', askPolicy: 'turbo', turbo: true, localAx: true, axTree: false }
 
-async function check(focused, expected) {
-  const child = spawn(
-    'powershell.exe',
-    ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(WINDOW, 'utf16le').toString('base64')],
-    { env: { ...process.env, CHECK_FOCUS: focused }, stdio: ['ignore', 'pipe', 'ignore'] },
-  )
+const PAGE = `<!doctype html><title>Approval check</title><body style="margin:0;font:16px sans-serif">
+<ul style="margin:0;padding:0;list-style:none">
+  <li style="display:flex;gap:40px;height:60px"><span id="row">Invoice A</span><button id="nameless"><svg width="24" height="24"><circle cx="12" cy="12" r="9"/></svg></button><div id="picture" onclick="1"><svg width="24" height="24"><circle cx="12" cy="12" r="9"/></svg></div><button id="delete">Delete</button></li>
+  <li style="display:flex;gap:40px;height:60px"><span>Invoice B</span><button id="deleteAgain">Delete</button></li>
+</ul>
+<p><a id="link" href="#help">Help</a></p>
+<p><label>Subject <input id="subject"></label> <label>Password <input id="password" type="password"></label></p>
+<div id="editor" contenteditable role="textbox" aria-label="Message" style="border:1px solid;height:60px;width:300px"></div>`
+
+const tally = []
+
+async function check(where, { width, height, spots }, expected) {
   const collector = createAxCollector()
-  const failures = []
+  const area = { x: 0, y: 0, width, height }
+  const display = { id: 1, bounds: area, scaleFactor: 1, physicalOrigin: { x: 0, y: 0 } }
+  let last
+  const observe = createControlObserver({
+    getArea: () => area,
+    read: async (request, signal) => (last = await collector.describe({ ...request, display, excludePid: process.pid, budgetMs: 500 }, signal)),
+  })
+  const place = (spot) => ({ x: Math.round((spots[spot].x / (width - 1)) * 1000), y: Math.round((spots[spot].y / (height - 1)) * 1000) })
+  const inputs = {
+    typing: () => action({ name: 'type', text: 'hello' }),
+    space: () => action({ name: 'key', key: 'space' }),
+    dragSlider: () => action({ name: 'drag', ...place('slider'), x2: place('slider').x + 20, y2: place('slider').y }),
+    dragToDelete: () => action({ name: 'drag', ...place('list'), x2: place('delete').x, y2: place('delete').y }),
+  }
   try {
-    const [line] = await once(createInterface({ input: child.stdout }), 'line', { signal: AbortSignal.timeout(60000) })
-    const { width, height, spots } = JSON.parse(line)
-    const area = { x: 0, y: 0, width, height }
-    const display = { id: 1, bounds: area, scaleFactor: 1, physicalOrigin: { x: 0, y: 0 } }
-    let last
-    const observe = createControlObserver({
-      getArea: () => area,
-      read: async (request, signal) => (last = await collector.describe({ ...request, display, excludePid: process.pid, budgetMs: 500 }, signal)),
-    })
-    const place = (spot) => ({ x: Math.round((spots[spot].x / (width - 1)) * 1000), y: Math.round((spots[spot].y / (height - 1)) * 1000) })
-    const inputs = {
-      typing: () => action({ name: 'type', text: 'hello' }),
-      space: () => action({ name: 'key', key: 'space' }),
-      dragSlider: () => action({ name: 'drag', ...place('slider'), x2: place('slider').x + 20, y2: place('slider').y }),
-      dragToDelete: () => action({ name: 'drag', ...place('list'), x2: place('delete').x, y2: place('delete').y }),
-    }
-    // Give the window time to come to the front.
-    await new Promise((resolve) => setTimeout(resolve, 1500))
     for (const [spot, outcome] of Object.entries(expected)) {
       const a = inputs[spot]?.() ?? action({ name: 'click', ...place(spot) })
       const evidence = await observe(a, AbortSignal.timeout(10000))
       const decision = evaluateApproval(a, autoRun, { focus: 'w', ...evidence })
       const actual = decision.autoAllowed ? 'runs' : decision.safetyFloor
       const seen = evidence.axCandidate ?? evidence.axFocusedControl
-      console.log(`${actual === outcome ? 'ok  ' : 'FAIL'} ${focused} focused, ${spot}: ${actual}, ${seen ? `${seen.role} "${seen.name}"` : 'nothing named'}, ${last.stats?.elapsedMs} ms`)
-      if (actual !== outcome) failures.push(`${spot}: ${actual}, expected ${outcome}`)
+      tally.push({ line: `${where}, ${spot}: ${actual}, ${seen ? `${seen.role} "${seen.name}"` : 'nothing named'}, ${last.stats?.elapsedMs} ms`, ok: actual === outcome, outcome })
+      console.log(`${tally.at(-1).ok ? 'ok  ' : 'FAIL'} ${tally.at(-1).line}`)
     }
   } finally {
-    child.kill()
     await collector.close()
   }
-  return failures
+}
+
+// Give a window time to come to the front.
+const settle = () => new Promise((resolve) => setTimeout(resolve, 1500))
+
+async function checkWindow(focused, expected) {
+  const child = spawn(
+    'powershell.exe',
+    ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(WINDOW, 'utf16le').toString('base64')],
+    { env: { ...process.env, CHECK_FOCUS: focused }, stdio: ['ignore', 'pipe', 'ignore'] },
+  )
+  try {
+    const [line] = await once(createInterface({ input: child.stdout }), 'line', { signal: AbortSignal.timeout(60000) })
+    await settle()
+    await check(`window, ${focused} focused`, JSON.parse(line), expected)
+  } finally {
+    child.kill()
+  }
+}
+
+async function checkPage(cases) {
+  const browser = await chromium.launch({ channel: 'msedge', headless: false, args: ['--window-position=40,40', '--window-size=900,640'] })
+  try {
+    const page = await browser.newPage({ viewport: null })
+    await page.setContent(PAGE)
+    await page.bringToFront()
+    await settle()
+    const layout = await page.evaluate(() => {
+      const border = (outerWidth - innerWidth) / 2
+      const top = screenY + outerHeight - innerHeight - border
+      const spots = {}
+      for (const element of document.querySelectorAll('[id]')) {
+        const box = element.getBoundingClientRect()
+        spots[element.id] = { x: screenX + border + box.x + box.width / 2, y: top + box.y + box.height / 2 }
+      }
+      spots.empty = { x: screenX + border + 600, y: top + 400 }
+      return { width: screen.width, height: screen.height, spots }
+    })
+    for (const [focused, expected] of cases) {
+      await page.evaluate((id) => (id ? document.getElementById(id).focus() : document.activeElement?.blur()), focused)
+      await check(`page, ${focused ?? 'nothing'} focused`, layout, expected)
+    }
+  } finally {
+    await browser.close()
+  }
 }
 
 if (process.platform !== 'win32') throw Error('This check needs Windows')
-const failures = [
-  ...(await check('subject', {
-    save: 'runs',
-    nameless: 'risk-unknown',
-    pay: 'high-risk-action',
-    delete: 'high-risk-action',
-    deleteAgain: 'high-risk-action',
-    list: 'runs',
-    empty: 'risk-unknown',
-    password: 'protected-rect',
-    dragSlider: 'runs',
-    dragToDelete: 'risk-unknown',
-    typing: 'runs',
-  })),
-  ...(await check('password', { typing: 'sensitive-field', space: 'sensitive-field' })),
-  ...(await check('editor', { typing: 'runs' })),
-  ...(await check('page', { typing: 'risk-unknown' })),
-  ...(await check('nameless', { space: 'risk-unknown', typing: 'risk-unknown' })),
-]
-assert.deepEqual(failures, [])
-console.log('Auto-run asks where it should')
+await checkWindow('subject', {
+  save: 'runs',
+  nameless: 'risk-unknown',
+  pay: 'high-risk-action',
+  delete: 'high-risk-action',
+  deleteAgain: 'high-risk-action',
+  list: 'runs',
+  empty: 'risk-unknown',
+  password: 'protected-rect',
+  dragSlider: 'runs',
+  dragToDelete: 'risk-unknown',
+  typing: 'runs',
+})
+await checkWindow('password', { typing: 'sensitive-field', space: 'sensitive-field' })
+await checkWindow('editor', { typing: 'runs' })
+await checkWindow('nameless', { space: 'risk-unknown', typing: 'risk-unknown' })
+await checkPage([
+  [
+    null,
+    {
+      row: 'runs',
+      nameless: 'risk-unknown',
+      picture: 'risk-unknown',
+      delete: 'high-risk-action',
+      deleteAgain: 'high-risk-action',
+      link: 'runs',
+      empty: 'risk-unknown',
+      password: 'protected-rect',
+      typing: 'risk-unknown',
+    },
+  ],
+  ['subject', { typing: 'runs' }],
+  ['editor', { typing: 'runs' }],
+  ['password', { typing: 'sensitive-field' }],
+  ['nameless', { space: 'risk-unknown' }],
+])
+assert.deepEqual(tally.filter(({ ok }) => !ok).map(({ line, outcome }) => `${line}. Expected: ${outcome}`), [])
+console.log(`Auto-run asks where it should, in all ${tally.length} cases`)
