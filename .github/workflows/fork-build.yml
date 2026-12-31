@@ -104,12 +104,12 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
           WITH_VOICE: ${{ inputs.publish }}
         run: |
-          $installer = Get-Item "out/installers/Open-Skydive-$env:VERSION-windows-x64.exe"
+          $installer = Get-Item "out/installers/The-Line-$env:VERSION-windows-x64.exe"
           $expected = (Get-Content ($installer.FullName + '.sha256') -Raw).Trim().Split()[0]
           if ((Get-FileHash $installer.FullName -Algorithm SHA256).Hash -ne $expected) { throw 'Checksum mismatch' }
           $result = Start-Process $installer.FullName -ArgumentList '/S' -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "Installer exit code $($result.ExitCode)" }
-          $app = Join-Path $env:LOCALAPPDATA 'Programs/Open Skydive'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs/The Line'
           $installed = (Get-Content (Join-Path $app 'resources/app/package.json') -Raw | ConvertFrom-Json).version
           if ($installed -ne $env:VERSION) { throw "Installed version is $installed, expected $env:VERSION" }
           if ($env:WITH_VOICE -eq 'true') {
@@ -118,7 +118,7 @@ jobs:
               if (-not (Test-Path (Join-Path $app "resources/voice/$model/$file"))) { throw "Missing bundled voice $file" }
             }
           }
-          $env:SKYDIVE_TEST_EXECUTABLE = Join-Path $app 'Open Skydive.exe'
+          $env:SKYDIVE_TEST_EXECUTABLE = Join-Path $app 'The Line.exe'
           $env:SKYDIVE_TEST_SANDBOX = '1'
           npm run test:desktop
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -153,5 +153,5 @@ jobs:
           gh release create "v$VERSION" out/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Open Skydive fork $VERSION" \
-            --notes "Windows build of this fork, based on Valen Team's Open Skydive $upstream. Unsigned. See [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) for what differs."
+            --title "The Line $VERSION" \
+            --notes "The Line: a modified fork of Valen Team's Open Skydive $upstream. Unsigned. See [FORK.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/FORK.md) for what differs."

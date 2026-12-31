@@ -26,7 +26,7 @@ export function forkVersion(upstream, tags) {
 
 export function windowsManifest({ version, repo, sha256, size }) {
   const releases = `https://github.com/${repo}/releases`
-  const name = `Open-Skydive-${version}-windows-x64.exe`
+  const name = `The-Line-${version}-windows-x64.exe`
   return {
     version,
     tag: 'v' + version,
@@ -42,7 +42,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.log(forkVersion(version, readFileSync(0, 'utf8').split('\n')))
   } else if (command === 'manifest' && args.length === 3) {
     const [dir, version, repo] = args
-    const installer = readFileSync(join(dir, `Open-Skydive-${version}-windows-x64.exe`))
+    const installer = readFileSync(join(dir, `The-Line-${version}-windows-x64.exe`))
     const sha256 = createHash('sha256').update(installer).digest('hex')
     const manifest = windowsManifest({ version, repo, sha256, size: installer.length })
     writeFileSync(join(dir, 'latest.json'), JSON.stringify(manifest, null, 2) + '\n')

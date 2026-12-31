@@ -717,13 +717,13 @@ test('buildTrayMenuTemplate renders the minimalist 4-row localized menu', () => 
   const zh = buildTrayMenuTemplate({ en: false })
   assert.deepEqual(
     zh.map((i) => i.label),
-    ['唤出 / 收起 Open Skydive', '框选工作区…', '设置…', '退出'],
+    ['唤出 / 收起 The Line', '框选工作区…', '设置…', '退出'],
   )
 
   const en = buildTrayMenuTemplate({ en: true })
   assert.deepEqual(
     en.map((i) => i.label),
-    ['Show / Hide Open Skydive', 'Select Workspace…', 'Settings…', 'Quit'],
+    ['Show / Hide The Line', 'Select Workspace…', 'Settings…', 'Quit'],
   )
 })
 

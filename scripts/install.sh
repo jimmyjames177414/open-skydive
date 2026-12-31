@@ -4,7 +4,7 @@
 set -eu
 
 # Fork change: install this fork's releases.
-REPO="${SKYDIVE_REPO:-jimmyjames177414/open-skydive}"
+REPO="${SKYDIVE_REPO:-jimmyjames177414/the-line}"
 BASE_URL="${SKYDIVE_RELEASE_BASE_URL:-https://github.com/$REPO/releases}"
 MIRROR="${SKYDIVE_GITHUB_MIRROR:-}"
 VERSION="${SKYDIVE_VERSION:-}"

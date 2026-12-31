@@ -317,7 +317,7 @@ async function runCli() {
   async function buildWindows(dir) {
     const payload = join(dir, 'payload')
     extractElectron(payload)
-    renameSync(join(payload, 'electron.exe'), join(payload, 'Open Skydive.exe'))
+    renameSync(join(payload, 'electron.exe'), join(payload, 'The Line.exe'))
     copy(icon, join(dir, 'icon.ico'))
     copy(icon, join(payload, 'icon.ico'))
     write(
@@ -326,9 +326,9 @@ async function runCli() {
         '@echo off',
         'setlocal',
         'set "ELECTRON_RUN_AS_NODE=1"',
-        '"%~dp0Open Skydive.exe" "%~dp0resources\\app\\tools\\voice-install.mjs" %*',
+        '"%~dp0The Line.exe" "%~dp0resources\\app\\tools\\voice-install.mjs" %*',
         'if errorlevel 1 (pause & exit /b 1)',
-        'echo Voice model ready. Restart Open Skydive.',
+        'echo Voice model ready. Restart The Line.',
         'pause',
         '',
       ].join('\r\n'),
@@ -350,7 +350,7 @@ async function runCli() {
     write(join(dir, 'uninstall-files.nsh'), commands.join('\n') + '\n')
     copy(join(root, 'tools/windows.nsi'), join(dir, 'windows.nsi'))
     exec('makensis', ['-V2', '-DVERSION=' + version, 'windows.nsi'], { cwd: dir })
-    await deliver(join(dir, 'Open-Skydive-x64.exe'), base + '-windows-x64.exe')
+    await deliver(join(dir, 'The-Line-x64.exe'), 'The-Line-' + version + '-windows-x64.exe')
   }
 
   async function buildLinux(dir) {

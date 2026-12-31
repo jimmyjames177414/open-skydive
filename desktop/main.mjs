@@ -2782,7 +2782,7 @@ function tasksControls() {
           })
           check()
           const body = { success: '选区出现成功文字', failure: '选区出现失败文字', timeout: '选区提醒已超时' }[result]
-          if (electron.Notification.isSupported()) new electron.Notification({ title: 'Open Skydive', body }).show()
+          if (electron.Notification.isSupported()) new electron.Notification({ title: 'The Line', body }).show()
           return body
         })
       }

@@ -19,7 +19,7 @@ test('fork versions count up per upstream version and always sort above it', () 
 test('an installed app is offered the fork release from the fork repository', async (t) => {
   const directory = mkdtempSync(join(tmpdir(), 'fork-release-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
-  const repo = 'jimmyjames177414/open-skydive'
+  const repo = 'jimmyjames177414/the-line'
   const manifest = windowsManifest({ version: '0.7.1001', repo, sha256: 'a'.repeat(64), size: 1 })
   const requested = []
   const updater = createUpdater({
@@ -44,7 +44,7 @@ test('an installed app is offered the fork release from the fork repository', as
 test('every install and update path points at the fork', () => {
   for (const file of ['desktop/updater.mjs', 'scripts/install.ps1', 'scripts/install.sh', 'tools/install-update.py']) {
     const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
-    assert.match(source, /jimmyjames177414\/open-skydive/, file)
+    assert.match(source, /jimmyjames177414\/the-line/, file)
     assert.doesNotMatch(source, /Valen-Team\/open-skydive/i, file)
   }
 })

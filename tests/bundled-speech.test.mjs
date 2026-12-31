@@ -279,7 +279,7 @@ test('CLI flags and release manifest stay consistent with canonical filenames fo
     assert.deepEqual(names, {
       'darwin-arm64-dmg': 'Open-Skydive-0.6.3-mac-arm64.dmg',
       'darwin-arm64-pkg': 'Open-Skydive-0.6.3-mac-arm64.pkg',
-      'win32-x64-installer': 'Open-Skydive-0.6.3-windows-x64.exe',
+      'win32-x64-installer': 'The-Line-0.6.3-windows-x64.exe',
       'linux-x64-deb': 'open-skydive_0.6.3_amd64.deb',
       'linux-x64-tar': 'open-skydive-linux-x64.tar.gz',
     })
