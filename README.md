@@ -7,6 +7,8 @@
 >
 > **Download this fork for Windows:** [latest release](https://github.com/jimmyjames177414/the-line/releases/latest). How it is kept up to date: [FORK.md](FORK.md).
 >
+> **Moving from Open Skydive:** quit it and uninstall it first, then install The Line. The two share settings, so they cannot run at the same time. Your settings stay. Version 0.7.1001 cannot update itself to The Line.
+>
 > The download buttons and links below are Valen Team's own builds and do **not** include these changes.
 
 <p align="center">
