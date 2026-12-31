@@ -756,6 +756,19 @@ export function evaluateApproval(a, config, ctx = {}) {
         // Non-sensitive drag within verified focus/scope and clear of protectedRects.
         ok = ctx.focus != null
       }
+      // This PC was asked what the input would land on and couldn't say.
+      if (ok && ctx.targetKnown === false) {
+        return {
+          policy: 'turbo',
+          requiresReview: true,
+          safetyFloor: 'risk-unknown',
+          reviewReason: FLOOR_MESSAGES['risk-unknown'],
+          allowCountdown: false,
+          allowGrouped: false,
+          reuseApproval: false,
+          autoAllowed: false,
+        }
+      }
     }
     return {
       policy: 'turbo',

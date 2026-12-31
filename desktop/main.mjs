@@ -15,6 +15,7 @@ import electron from 'electron'
 import { maintainWindowsPanel, raiseWindowsPanel } from './windows.mjs'
 import { createWindowsInputVerifier } from './windows-input-verifier.mjs'
 import { delay, isAxClick, modelText } from '../src/actions.mjs'
+import { createControlObserver } from '../src/local-evidence.mjs'
 import { AudioCoordinator, SpeechTurns } from './duplex.mjs'
 import { createYieldController } from '../src/yield-policy.mjs'
 import { createFollowUpRouter } from './follow-up-router.mjs'
@@ -784,6 +785,18 @@ const host = {
     return resolveLabel(command, labels)
   },
   observeLabel: createLabelObserver(observedFrames, (frame, signal) => ocr.scan(frame, signal, config.ocrLang)),
+  ...(process.platform === 'win32' && {
+    observeControls: createControlObserver({
+      getArea: () => control?.area,
+      read(request, signal) {
+        control?.assertDisplay()
+        return getAxCollector()?.describe(
+          { ...request, display: axDisplayMeta(control.display), displays: axDisplaysMeta(), excludePid: process.pid, budgetMs: 500 },
+          signal,
+        )
+      },
+    }),
+  }),
   previewAnnotation(a) {
     if (!control) return
     mark(a)

@@ -10,8 +10,10 @@ async function loadDefaultBackend(platform = process.platform) {
     return createLinuxAxReader()
   }
   if (platform === 'win32') {
-    const { createWindowsAxReader } = await import('./ax-windows.mjs')
-    return createWindowsAxReader()
+    const { createWindowsAxReader, winAxApi } = await import('./ax-windows.mjs')
+    const { createTargetReader } = await import('./ax-windows-targets.mjs')
+    const api = winAxApi()
+    return { ...createWindowsAxReader(api), ...createTargetReader(api) }
   }
   return null
 }
@@ -63,7 +65,7 @@ export function runAxWorker(port, config = {}, createBackend = loadDefaultBacken
       return
     }
     const { id, type, request = {} } = msg
-    if (type !== 'snapshot' && type !== 'hitTest') return
+    if (type !== 'snapshot' && type !== 'hitTest' && type !== 'describe') return
 
     const budgetMs = Math.max(15, request.budgetMs ?? 150)
     const sentAt = Number.isFinite(request.sentAt) ? request.sentAt : Date.now()
@@ -104,7 +106,7 @@ export function runAxWorker(port, config = {}, createBackend = loadDefaultBacken
         return
       }
       const scoped = { ...request, budgetMs: remainingMs }
-      const result = type === 'snapshot' ? await reader.snapshot(scoped) : await reader.hitTest(scoped)
+      const result = await reader[type](scoped)
       if (closed) return
       if (result?.stats) result.stats.queueDelayMs = afterLoadDelayMs
       port.postMessage({ id, result })

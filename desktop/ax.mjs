@@ -854,6 +854,7 @@ export function createAxCollector({
     },
     snapshot: (request, signal) => dispatch('snapshot', request, signal),
     hitTest: (request, signal) => dispatch('hitTest', request, signal),
+    describe: (request, signal) => dispatch('describe', request, signal),
     status: () => ({ active: Boolean(worker), busy: Boolean(inFlight), stalled, warmed, closed }),
     close() {
       if (closePromise) return closePromise
