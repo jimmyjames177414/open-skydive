@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-upstream=Valen-Team/open-skydive
+upstream=Valen-Team/valen-skydive
 fork="$(git remote get-url origin | sed -E 's#^.*github\.com[:/]##; s#\.git$##')"
 [ "$fork" != "$upstream" ] || { echo "origin is upstream, not a fork" >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "Commit or stash your changes first" >&2; exit 1; }

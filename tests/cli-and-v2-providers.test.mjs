@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -201,6 +203,103 @@ test('Official dual-region endpoints (Moonshot, Z.ai, ByteDance) enforce origin 
       assert.doesNotMatch(preset, /\[[x× ]\]/i)
     }
   }
+})
+
+test('ACP model selection follows the API each CLI advertises', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'skydive-acp-models-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+
+  // Answers the vision probe correctly only when `expected` was selected through a supported method.
+  const fakeAcp = (name, { session, method, expected }) => {
+    const file = join(dir, `${name}.mjs`)
+    writeFileSync(
+      file,
+      `#!/usr/bin/env node
+import readline from 'node:readline';
+const args = process.argv.slice(2);
+if (args.includes('--version')) { console.log('2.7.0'); process.exit(0); }
+if (!args.includes('acp')) process.exit(1);
+const send = (msg) => console.log(JSON.stringify({ jsonrpc: '2.0', ...msg }));
+let selected = '';
+readline.createInterface({ input: process.stdin }).on('line', (line) => {
+  const { id, method, params } = JSON.parse(line);
+  if (method === 'initialize') return send({ id, result: { protocolVersion: 1 } });
+  if (method === 'session/new') return send({ id, result: { sessionId: 's1', ...${JSON.stringify(session)} } });
+  if (method === ${JSON.stringify(method)}) {
+    selected = method === 'session/set_model' ? params.modelId : params.configId === 'model' ? params.value : '';
+    return send({ id, result: {} });
+  }
+  if (method === 'session/prompt') {
+    const color = selected === ${JSON.stringify(expected)} ? 'blue' : 'red';
+    send({ method: 'session/update', params: { update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: JSON.stringify({ color }) } } } });
+    return send({ id, result: { stopReason: 'end_turn' } });
+  }
+  send({ id, error: { code: -32601, message: '"Method not found": ' + method, data: { method } } });
+});
+`,
+    )
+    chmodSync(file, 0o755)
+    return file
+  }
+  const probe = (provider, model, binary) => probeConnection({ provider, model }, { cli: { binary } })
+  const modelOption = (options) => ({ id: 'model', category: 'model', type: 'select', options })
+
+  // OpenCode 2.7.0: no `models`, no session/set_model.
+  const flat = fakeAcp('flat', {
+    session: {
+      configOptions: [
+        { id: 'mode', type: 'select', options: [{ value: 'build' }] },
+        modelOption([{ value: 'opencode/big-pickle' }, { value: 'alibaba-cn/gui-plus' }]),
+      ],
+    },
+    method: 'session/set_config_option',
+    expected: 'alibaba-cn/gui-plus',
+  })
+  assert.equal(await probe('opencode-cli', 'alibaba-cn/gui-plus', flat), 'vision')
+  assert.equal(await probe('opencode-cli', 'alibaba-cn/missing', flat), 'unavailableModel')
+  const status = await readCliStatus('opencode-cli', { binary: flat })
+  assert.deepEqual(status.models, ['opencode/big-pickle', 'alibaba-cn/gui-plus'])
+
+  // ACP also allows select values to be grouped.
+  const grouped = fakeAcp('grouped', {
+    session: {
+      configOptions: [modelOption([{ group: 'alibaba', name: 'Alibaba', options: [{ value: 'alibaba-cn/gui-plus' }] }])],
+    },
+    method: 'session/set_config_option',
+    expected: 'alibaba-cn/gui-plus',
+  })
+  assert.equal(await probe('opencode-cli', 'alibaba-cn/gui-plus', grouped), 'vision')
+
+  // Antigravity 1.6.6 returns both, but only `models` carries the effort suffix.
+  const both = fakeAcp('both', {
+    session: {
+      models: { availableModels: [{ modelId: 'gemini-helium-high' }, { modelId: 'gemini-helium-low' }] },
+      configOptions: [modelOption([{ value: 'gemini-helium' }])],
+    },
+    method: 'session/set_model',
+    expected: 'gemini-helium-low',
+  })
+  assert.equal(await probe('agy-cli', 'gemini-helium', both), 'vision')
+
+  // Malformed options must not leave the CLI running.
+  for (const [name, option] of [
+    ['missing', modelOption(undefined)],
+    ['null-entry', modelOption([null])],
+  ]) {
+    const binary = fakeAcp(name, { session: { configOptions: [option] }, method: '', expected: '' })
+    let child
+    const code = await probeConnection(
+      { provider: 'opencode-cli', model: 'alibaba-cn/gui-plus' },
+      { cli: { binary, spawn: (...args) => (child = spawn(...args)) } },
+    )
+    const { killed } = child
+    if (!killed) child.kill()
+    if (child.exitCode === null && child.signalCode === null) await once(child, 'exit')
+    assert.deepEqual({ name, code, killed }, { name, code: 'invalid', killed: true })
+  }
+
+  const unsupported = fakeAcp('unsupported', { session: {}, method: '', expected: '' })
+  assert.equal(await probe('opencode-cli', 'alibaba-cn/gui-plus', unsupported), 'cliIncompatible')
 })
 
 test('Keyless CLI adapters (claude-cli, agy-cli, opencode-cli) probe, plan, resolve ACP models, and block tool calls', async (t) => {
@@ -631,3 +730,27 @@ test('v2 Model Connection UI renders 11 provider cards, inline proxy protocols, 
   }
 })
 
+test('OpenCode sign-in status reads auth list JSON and falls back to text on older versions', async () => {
+  const account = { id: 'opencode', name: 'OpenCode', connections: [{ type: 'credential', id: 'cred-1', label: 'Personal', method: 'oauth' }] }
+  const envKey = { id: 'openai', name: 'OpenAI', connections: [{ type: 'env', name: 'OPENAI_API_KEY' }] }
+  const loggedIn = async ({ json, text }) => {
+    const { loggedIn } = await readCliStatus('opencode-cli', {
+      binary: '/fake/opencode',
+      execFile: async (_binary, args) => {
+        if (args.includes('--version')) return { stdout: 'opencode v2.7.0' }
+        if (!args.includes('--format')) return { stdout: text }
+        if (!json) throw Error('Unknown argument: format')
+        return { stdout: JSON.stringify(json) }
+      },
+    })
+    return loggedIn
+  }
+
+  assert.equal(await loggedIn({ json: [account], text: 'OpenCode  Personal                    stored' }), true)
+  assert.equal(await loggedIn({ json: [envKey], text: 'OpenAI  OPENAI_API_KEY              environment' }), true)
+  assert.equal(await loggedIn({ json: [], text: 'No authenticated integrations' }), false)
+  assert.equal(await loggedIn({ json: [{ ...envKey, connections: [] }], text: 'OpenAI' }), false)
+  assert.equal(await loggedIn({ json: [{ connections: 'oops' }], text: '' }), false)
+  assert.equal(await loggedIn({ text: '● Anthropic OAuth\n● OpenAI API' }), true)
+  assert.equal(await loggedIn({ text: '0 credentials' }), false)
+})

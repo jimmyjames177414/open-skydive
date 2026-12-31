@@ -30,7 +30,7 @@ VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductName" "The Line"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "ProductVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileDescription" "The Line Installer"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "FileVersion" "${VERSION}"
-VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "jimmyjames177414 (modified fork of Valen Team's Open Skydive)"
+VIAddVersionKey /LANG=${LANG_ENGLISH} "CompanyName" "jimmyjames177414 (modified fork of Valen Team's Valen Skydive)"
 VIAddVersionKey /LANG=${LANG_ENGLISH} "LegalCopyright" "Apache-2.0"
 
 Function .onInit

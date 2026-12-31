@@ -45,6 +45,6 @@ test('every install and update path points at the fork', () => {
   for (const file of ['desktop/updater.mjs', 'scripts/install.ps1', 'scripts/install.sh', 'tools/install-update.py']) {
     const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
     assert.match(source, /jimmyjames177414\/the-line/, file)
-    assert.doesNotMatch(source, /Valen-Team\/open-skydive/i, file)
+    assert.doesNotMatch(source, /Valen-Team\/(?:open|valen)-skydive/i, file)
   }
 })

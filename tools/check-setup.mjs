@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 
-const profile = await mkdtemp(join(tmpdir(), 'open-skydive-connect-'))
+const profile = await mkdtemp(join(tmpdir(), 'valen-skydive-connect-'))
 const exe = process.env.SKYDIVE_TEST_EXECUTABLE
 const flags = [
   '--user-data-dir=' + profile,
@@ -245,7 +245,7 @@ try {
   await $('baseUrl').fill('https://custom.invalid/v1')
   assert.equal(await $('apiKey').inputValue(), '')
   await $('apiKey').fill(demo)
-  if (await $('persist').isChecked()) await $('persist').uncheck()
+  if (await $('persistRow').isVisible()) await $('persist').uncheck()
   await $('saveConnection').click()
   await p.waitForFunction(() => document.getElementById('modelEditor').hidden)
   const afterProxy = await boot()
@@ -286,7 +286,7 @@ try {
     await $('testConnection').click()
     await p.waitForFunction(() => !document.getElementById('testConnection').disabled)
     assert(await $('saveConnection').isEnabled())
-    if (await $('persist').isChecked()) await $('persist').uncheck()
+    if (await $('persistRow').isVisible()) await $('persist').uncheck()
     await $('saveConnection').click()
     await p.waitForFunction(() => document.getElementById('modelEditor').hidden)
     const localState = await boot()
